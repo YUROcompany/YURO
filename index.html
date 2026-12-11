@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v38.9)</title>
+<title>מסלול נהג — YURO (v39.2)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -3599,7 +3599,81 @@
       localStorage.setItem(STATE_KEY, JSON.stringify(state));
       localStorage.setItem(EMPTY_WS_KEY, items.length === 0 ? '1' : '0');
     } catch (e) {}
+    try { queueChangedMarks(); } catch (e) {}
   }
+
+  // ============================================================================
+  // v39.2: DRIVER MARKS → STATION. Every ✓ done / ↩ returned (with the reason) goes to the
+  // dispatcher's Apps Script; offline-safe: changes wait on the phone and are sent when online.
+  // ============================================================================
+  let marksTimer = null, marksBusy = false, marksFails = 0;
+  function marksKeys() { return { sent: MARKS_PREFIX() + '_marks_sent', queue: MARKS_PREFIX() + '_marks_queue' }; }
+  function MARKS_PREFIX() { return String(STATE_KEY || '').replace(/_state$/, ''); }
+  function markOf(it) {
+    const e = state[it.id] || {};
+    const st = e.status === 'done' || e.status === 'returned' ? e.status : 'pending';
+    return { st, r: st === 'returned' ? String(e.comment || '').slice(0, 200) : '' };
+  }
+  function queueChangedMarks() {
+    if (!photoUploadOn() || !PHOTO_UPLOAD.date) return;
+    const k = marksKeys();
+    let sent = {}, queue = {};
+    try { sent = JSON.parse(localStorage.getItem(k.sent) || '{}') || {}; } catch (e) {}
+    try { queue = JSON.parse(localStorage.getItem(k.queue) || '{}') || {}; } catch (e) {}
+    let changed = false;
+    items.forEach(it => {
+      if (it.transferredOut) return;
+      const m = markOf(it);
+      const sig = m.st + '|' + m.r;
+      const prev = (queue[it.id] && queue[it.id].sig) || sent[it.id] || 'pending|';
+      if (sig === prev) return;
+      queue[it.id] = { sig, o: it.order || '', a: it.address || '', b: it.branch || '', l: it.line || '', s: String(it.stop || ''), st: m.st, r: m.r, t: Date.now() };
+      changed = true;
+    });
+    if (!changed) return;
+    try { localStorage.setItem(k.queue, JSON.stringify(queue)); } catch (e) {}
+    scheduleMarksSend(1200);
+  }
+  function scheduleMarksSend(ms) {
+    if (!photoUploadOn()) return;
+    clearTimeout(marksTimer);
+    marksTimer = setTimeout(sendMarksNow, ms || 0);
+  }
+  async function sendMarksNow() {
+    if (marksBusy || !photoUploadOn() || !PHOTO_UPLOAD.date) return;
+    if (navigator.onLine === false) return;
+    const k = marksKeys();
+    let queue = {};
+    try { queue = JSON.parse(localStorage.getItem(k.queue) || '{}') || {}; } catch (e) {}
+    const ids = Object.keys(queue);
+    if (!ids.length) return;
+    marksBusy = true;
+    let ok = false;
+    try {
+      const body = JSON.stringify({ tk: PHOTO_UPLOAD.tk, type: 'marks', date: PHOTO_UPLOAD.date, driver: currentDriverName || '', marks: ids.map(id => queue[id]) });
+      const res = await fetch(PHOTO_UPLOAD.url, { method: 'POST', body });
+      const j = await res.json();
+      ok = Boolean(j && j.ok);
+    } catch (e) { ok = false; }
+    marksBusy = false;
+    if (ok) {
+      let sent = {}, now = {};
+      try { sent = JSON.parse(localStorage.getItem(k.sent) || '{}') || {}; } catch (e) {}
+      try { now = JSON.parse(localStorage.getItem(k.queue) || '{}') || {}; } catch (e) {}
+      ids.forEach(id => {
+        sent[id] = queue[id].sig;
+        if (now[id] && now[id].t === queue[id].t) delete now[id];   // a newer change made while sending stays queued
+      });
+      try { localStorage.setItem(k.sent, JSON.stringify(sent)); localStorage.setItem(k.queue, JSON.stringify(now)); } catch (e) {}
+      marksFails = 0;
+      if (Object.keys(now).length) scheduleMarksSend(500);
+    } else {
+      marksFails++;
+      scheduleMarksSend(Math.min(300000, 15000 * marksFails));
+    }
+  }
+  window.addEventListener('online', () => scheduleMarksSend(1000));
+  setInterval(() => { if (photoUploadOn()) scheduleMarksSend(0); }, 60000);
 
   // ============================================================================
   // EMPTY WORKSPACE & FRESH MANIFEST LOADER ENGINE (Photo OCR + Excel/CSV)
@@ -8775,13 +8849,13 @@
     requestAnimationFrame(() => {
       const cardEl = document.getElementById('card_' + id);
       if (cardEl) {
-        // v37.7: the locked card sits halfway between the middle and the bottom of the screen
+        // v37.7 / v39.1: the locked card sits low on the screen, near the thumb
         const rect = cardEl.getBoundingClientRect();
         const vh = window.innerHeight || document.documentElement.clientHeight;
         const gap = 14;
         const topIfCentered = (vh - rect.height) / 2;
         const topIfBottom = vh - gap - rect.height;
-        const wantedTop = (topIfCentered + topIfBottom) / 2;
+        const wantedTop = topIfCentered + (topIfBottom - topIfCentered) * 0.8;   // v39.1: lower — 80% of the way to the bottom
         let top = window.scrollY + rect.top - wantedTop;
         if (rect.height > vh - 2 * gap) top = window.scrollY + rect.top - gap;   // a very tall card: keep its top visible
         window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
@@ -9810,6 +9884,7 @@
     }
     loadAll();
     schedulePhotoUpload(3000);   // send photos that were taken while offline
+    setTimeout(() => { try { queueChangedMarks(); } catch (e) {} scheduleMarksSend(2500); }, 1500);
   }
 
   bootFromLinkThenLoad();
