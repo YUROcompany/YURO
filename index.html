@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v38.8)</title>
+<title>מסלול נהג — YURO (v38.9)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -2925,6 +2925,12 @@
   #photoCloudToast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%) translateY(20px); background: #166534; color: #fff; font-weight: 800; font-size: 14px; padding: 9px 16px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 99999; }
   #photoCloudToast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   .agents-btn.empty { opacity: .8; }
+  /* v38.9: paperclip / trash as wide as the agents button; agents button as tall as the paperclip */
+  .card-kav-top .corner-phase-btn { width: 60px; height: 44px; font-size: 22px; border-radius: 10px; }
+  .card-kav-top { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .card-kav-top .hdr-center-cluster { min-width: 0; max-width: 100%; }
+  .card-kav-top .hdr-center-cluster > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card-kav-top .agents-btn { width: 60px; min-width: 60px; height: 44px; flex-direction: column; justify-content: center; gap: 1px; font-size: 12px; line-height: 1.05; border-radius: 10px; padding: 0 3px; }
   .agents-empty { font-size: 13.5px; font-weight: 700; color: #64748b; text-align: center; padding: 8px 6px; }
 </style>
   <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
