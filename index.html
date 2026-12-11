@@ -3,10 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>מסלול נהג — YURO (v37)</title>
+<meta name="color-scheme" content="only light">
+<meta name="supported-color-schemes" content="light">
+<meta name="darkreader-lock">
+<title>מסלול נהג — YURO (v37.1)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
+  /* v37.1: always the light design, even when the phone is in dark mode */
+  :root { color-scheme: only light; }
+  html, body { background: #eef1f6 !important; forced-color-adjust: none; }
   :root {
     --sq-w: 78px;
     --sq-h: 52px;
