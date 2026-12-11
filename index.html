@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v38.4)</title>
+<title>מסלול נהג — YURO (v38.5)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -2915,6 +2915,15 @@
   .manifest-compare-now-btn:active { transform: scale(0.98); }
   .manifest-compare-now-btn:disabled { opacity: 0.55; cursor: wait; }
 
+
+  /* v38.5: photo upload status */
+  .pod-cloud { font-size: 12px; font-weight: 800; padding: 1px 6px; border-radius: 999px; }
+  .pod-cloud.ok { background: #dcfce7; color: #166534; }
+  .pod-cloud.wait { background: #fef9c3; color: #854d0e; }
+  .photo-cloud-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 800; padding: 4px 11px; border-radius: 999px; background: #dcfce7; color: #166534; }
+  .photo-cloud-badge.waiting { background: #fef9c3; color: #854d0e; }
+  #photoCloudToast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%) translateY(20px); background: #166534; color: #fff; font-weight: 800; font-size: 14px; padding: 9px 16px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 99999; }
+  #photoCloudToast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
   <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -3088,6 +3097,7 @@
         <div id="podSavingNotice" style="display:none;text-align:center;padding:8px;background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;font-weight:800;color:#1d4ed8;font-size:13px;">⏳ שומר ומכווץ תמונה באיכות חדה...</div>
 
         <!-- Saved Photos Grid for this Customer -->
+        <div style="text-align:center;margin:6px 0;"><span id="photoCloudBadge" class="photo-cloud-badge" style="display:none;"></span></div>
         <div id="podPhotosContainer"></div>
 
         <!-- Quick Mark Done Right After Taking POD Photos -->
@@ -4968,10 +4978,85 @@
     return new Promise((resolve, reject) => {
       const tx = db.transaction('photos', 'readwrite');
       tx.objectStore('photos').put(rec);
+      tx.oncomplete = () => { resolve(true); if (!rec.uploaded) schedulePhotoUpload(800); };
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  // ============================================================================
+  // v38.5: PHOTOS → DISPATCHER'S GOOGLE DRIVE (Apps Script from the link). Offline-safe queue:
+  // every photo stays on the phone and is sent when there is internet; sent photos get ☁️✓.
+  // ============================================================================
+  var PHOTO_UPLOAD = { url: '', tk: '', date: '' };
+  let photoUploadBusy = false, photoUploadTimer = null, photoUploadFails = 0;
+  function photoUploadOn() { return Boolean(PHOTO_UPLOAD.url && PHOTO_UPLOAD.tk); }
+  function schedulePhotoUpload(ms) {
+    if (!photoUploadOn()) return;
+    clearTimeout(photoUploadTimer);
+    photoUploadTimer = setTimeout(runPhotoUpload, ms || 0);
+  }
+  async function putPodRecordQuiet(rec) {
+    const db = await openPodDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('photos', 'readwrite');
+      tx.objectStore('photos').put(rec);
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => reject(tx.error);
     });
   }
+  async function runPhotoUpload() {
+    if (!photoUploadOn() || photoUploadBusy) return;
+    if (navigator.onLine === false) { updatePhotoCloudBadge(); return; }
+    photoUploadBusy = true;
+    let sent = 0, failed = false;
+    try {
+      const all = (await getAllPodPhotosInRoute()).filter(p => p && !p.uploaded && p.dataUrl).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      for (const p of all) {
+        const it = items.find(x => x.id === p.itemId) || {};
+        const body = JSON.stringify({
+          tk: PHOTO_UPLOAD.tk, date: PHOTO_UPLOAD.date, driver: currentDriverName || it.driver || '',
+          line: it.line || '', stop: p.stop != null ? p.stop : it.stop, order: p.order || it.order || '',
+          client: it.client || '', branch: it.branch || '', address: it.address || '',
+          kind: p.kind || '', time: p.timeStr || '', photoId: p.photoId,
+          data: String(p.dataUrl).split(',')[1] || ''
+        });
+        let j = null;
+        try {
+          const res = await fetch(PHOTO_UPLOAD.url, { method: 'POST', body });   // text/plain → no CORS preflight
+          j = await res.json();
+        } catch (e) { j = null; }
+        if (j && j.ok) {
+          p.uploaded = true; p.driveUrl = String(j.url || ''); p.uploadedAt = Date.now();
+          await putPodRecordQuiet(p);
+          sent++; photoUploadFails = 0;
+          if (activePodItemId === p.itemId) renderPodModalPhotos();
+        } else { failed = true; photoUploadFails++; break; }
+      }
+    } catch (e) { failed = true; }
+    photoUploadBusy = false;
+    updatePhotoCloudBadge();
+    if (sent) showPhotoCloudToast(`☁️ ${sent} ${sent === 1 ? 'תמונה נשלחה' : 'תמונות נשלחו'} למשרד`);
+    if (failed) schedulePhotoUpload(Math.min(300000, 20000 * Math.max(1, photoUploadFails)));   // retry later
+  }
+  async function updatePhotoCloudBadge() {
+    const el = document.getElementById('photoCloudBadge');
+    if (!el) return;
+    if (!photoUploadOn()) { el.style.display = 'none'; return; }
+    const all = await getAllPodPhotosInRoute();
+    const waiting = all.filter(p => p && !p.uploaded).length;
+    if (!all.length) { el.style.display = 'none'; return; }
+    el.style.display = 'inline-flex';
+    el.className = 'photo-cloud-badge' + (waiting ? ' waiting' : '');
+    el.textContent = waiting ? `⏳ ${waiting} תמונות ממתינות לשליחה` : `☁️ כל ${all.length} התמונות נשלחו למשרד`;
+  }
+  function showPhotoCloudToast(msg) {
+    let t = document.getElementById('photoCloudToast');
+    if (!t) { t = document.createElement('div'); t.id = 'photoCloudToast'; document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+  window.addEventListener('online', () => schedulePhotoUpload(1500));
+  setInterval(() => { if (photoUploadOn() && !photoUploadBusy) schedulePhotoUpload(0); }, 90000);
 
   async function getPodPhotosForItem(itemId) {
     try {
@@ -5159,6 +5244,7 @@
         : '✓ סמן מסירה בוצעה וסגור';
     }
 
+    updatePhotoCloudBadge();
     if (!photos.length) {
       container.innerHTML = `<div style="text-align:center;padding:18px 10px;background:#f8fafc;border:1.5px dashed #cbd5e1;border-radius:11px;color:#64748b;font-weight:700;font-size:13.5px;">טרם צולמו תמונות ללקוח זה.<br>לחץ למעלה על <strong>"צלם סחורה"</strong> או <strong>"צלם תעודה חתומה"</strong>.</div>`;
       return;
@@ -5171,6 +5257,7 @@
         <img class="pod-photo-img" src="${p.dataUrl}" alt="${escapeHtml(p.kind)}" onclick="openPodLightbox('${p.photoId}')">
         <div class="pod-photo-meta">
           <span class="pod-tag-pill ${tagCls}">${escapeHtml(p.kind || 'מסירה')}</span>
+          ${photoUploadOn() ? (p.uploaded ? '<span class="pod-cloud ok" title="נשלחה למשרד">☁️✓</span>' : '<span class="pod-cloud wait" title="תישלח כשיהיה אינטרנט">⏳</span>') : ''}
           <span style="color:#64748b;font-size:11px;direction:ltr;">${escapeHtml((p.timeStr || '').split(' ').pop())}</span>
           <button type="button" class="ctrl-btn reset" style="padding:2px 7px;font-size:11.5px;" onclick="deletePodPhotoById('${p.photoId}', '${p.itemId}')" title="מחק תמונה">🗑️</button>
         </div>
@@ -9603,6 +9690,10 @@
         if (k && clean.length) AGENTS_BY_CLIENT[k] = clean;
       });
     }
+    const upUrl = linkStr(route.up, 300);
+    if (/^https:\/\/script\.google(usercontent)?\.com\/\S+$/.test(upUrl) && route.tk) {
+      PHOTO_UPLOAD = { url: upUrl, tk: linkStr(route.tk, 40).replace(/[^\w]/g, ''), date: dm ? date : '' };
+    }
     if (Array.isArray(route.ds) && route.ds.length) {
       const ds = route.ds.map(x => linkStr(x, 40)).filter(Boolean);
       if (ds.length) COMPANY_DRIVERS = ds;
@@ -9679,6 +9770,7 @@
       if (hasSaved) setTimeout(() => alert('📲 התקבל עדכון מהסדרן — המסלול עודכן (הסימונים שלך נשמרו).'), 400);
     }
     loadAll();
+    schedulePhotoUpload(3000);   // send photos that were taken while offline
   }
 
   bootFromLinkThenLoad();
