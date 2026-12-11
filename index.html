@@ -3,16 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="color-scheme" content="only light">
-<meta name="supported-color-schemes" content="light">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v37.1)</title>
+<title>מסלול נהג — YURO (v37.2)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
   /* v37.1: always the light design, even when the phone is in dark mode */
-  :root { color-scheme: only light; }
-  html, body { background: #eef1f6 !important; forced-color-adjust: none; }
+  :root { color-scheme: light; }
+  html, body { background: #eef1f6 !important; color: #1f2328; forced-color-adjust: none; }
+  /* the page's "dark theme" = the same light design, so phones in dark mode leave it as it is */
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: light; }
+    html, body { background: #eef1f6 !important; color: #1f2328 !important; }
+    .top-bar, .map-wrap, .stop-card, .modal-box, .pod-modal-box, .orders-modal-box, .carton-modal-box { background-color: #ffffff; }
+    input, select, textarea { background-color: #ffffff; color: #1f2328; }
+  }
   :root {
     --sq-w: 78px;
     --sq-h: 52px;
