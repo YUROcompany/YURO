@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v38.5)</title>
+<title>מסלול נהג — YURO (v38.8)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -2924,6 +2924,8 @@
   .photo-cloud-badge.waiting { background: #fef9c3; color: #854d0e; }
   #photoCloudToast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%) translateY(20px); background: #166534; color: #fff; font-weight: 800; font-size: 14px; padding: 9px 16px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 99999; }
   #photoCloudToast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .agents-btn.empty { opacity: .8; }
+  .agents-empty { font-size: 13.5px; font-weight: 700; color: #64748b; text-align: center; padding: 8px 6px; }
 </style>
   <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -9248,6 +9250,26 @@
     const displayItems = items.slice();
     if (mainListSortMode === 'manifest') {
       displayItems.sort((a, b) => getManifestIndexForItem(a) - getManifestIndexForItem(b));
+    } else {
+      // v38.6: closed stops (✓ done or ↩ returned) go up, in the order they were closed;
+      // the last closed one sits right above the first open stop. Stop numbers do not change.
+      let stampChanged = false;
+      const nowTs = Date.now();
+      displayItems.forEach((it, i) => {
+        const e = getEntry(it.id);
+        const closed = e.status === 'done' || e.status === 'returned';
+        if (closed && !e.closedAt) { e.closedAt = nowTs + i / 1000; stampChanged = true; }
+        if (!closed && e.closedAt) { delete e.closedAt; stampChanged = true; }
+      });
+      if (stampChanged) { try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {} }
+      const pos = new Map(displayItems.map((it, i) => [it.id, i]));
+      displayItems.sort((a, b) => {
+        const ca = getEntry(a.id).closedAt || 0, cb = getEntry(b.id).closedAt || 0;
+        if (ca && cb) return (ca - cb) || (pos.get(a.id) - pos.get(b.id));
+        if (ca) return -1;
+        if (cb) return 1;
+        return pos.get(a.id) - pos.get(b.id);
+      });
     }
 
     // 1. Compute global stats across all orders AND group same-client orders into 1 card per client!
@@ -9576,15 +9598,26 @@
     });
     return out;
   }
+  // v38.7: order number on the card without the system prefix (DIR_T304966 → T304966, UNM_SH… → SH…)
+  function displayOrderNo(it) {
+    let o = String((it && it.order) || '').trim();
+    const cl = String((it && it.client) || '').trim();
+    o = o.replace(/^DIR[_\-\s]+/i, '');
+    if (cl) o = o.replace(new RegExp('^' + cl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[_\\-\\s]+', 'i'), '');
+    return o || String((it && it.order) || '');
+  }
+  // v38.7: the agents button is on every card; without agents it says so
   function agentsButtonHtml(groupItems, id) {
     const list = agentsForGroup(groupItems);
-    if (!list.length) return '';
     const open = agentsOpenCards.has(id);
-    return `<button type="button" class="agents-btn${open ? ' open' : ''}" onclick="toggleAgentsPanel('${id}')" title="אנשי קשר / סוכנים של הלקוח">📇 ${list.length}</button>`;
+    return `<button type="button" class="agents-btn${open ? ' open' : ''}${list.length ? '' : ' empty'}" onclick="toggleAgentsPanel('${id}')" title="אנשי קשר / סוכנים של הלקוח">📇 ${list.length ? list.length : 'סוכנים'}</button>`;
   }
   function agentsPanelHtml(groupItems, id) {
     const list = agentsForGroup(groupItems);
-    if (!list.length) return '';
+    if (!list.length) {
+      const cl = [...new Set(groupItems.map(x => x.client).filter(Boolean))].join(', ');
+      return `<div class="agents-panel" id="agents_${id}" style="${agentsOpenCards.has(id) ? '' : 'display:none;'}"><div class="agents-empty">אין סוכנים${cl ? ' ללקוח ' + escapeHtml(cl) : ''} — הסדרן מוסיף אותם בתחנה (📇 סוכנים)</div></div>`;
+    }
     const rowsHtml = list.map(a => {
       const digits = String(a.phone || '').replace(/\D/g, '');
       const e164 = digits.startsWith('0') ? ('+972' + digits.slice(1)) : digits;
