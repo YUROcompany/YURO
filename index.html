@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v37.2)</title>
+<title>מסלול נהג — YURO (v38.4)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -1967,6 +1967,8 @@
     transition: transform 0.1s ease, background 0.15s ease;
   }
   .play-route-btn:active { transform: scale(0.985); }
+  .play-btn-wrap { max-width: 780px; margin: 0 auto 10px auto; }
+  .play-btn-wrap .play-route-btn { margin-bottom: 0; min-height: 50px; }
 
   .collapsed-mini-row {
     display: flex;
@@ -2602,6 +2604,29 @@
   body.left-handed .ergo-bottom-actions {
     flex-direction: row-reverse;
   }
+  /* v38.1: client code before the order number + agents button / panel */
+  .ord-client { font-weight: 900; color: #64748b; margin-right: 4px; font-size: 0.92em; }
+  .ergo-order-code.manifest-checked .ord-client { color: #15803d; }
+  .agents-btn { height: 30px; padding: 0 9px; border-radius: 8px; border: 1.5px solid #fcd34d; background: #fffbeb; color: #92400e; font-size: 13px; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
+  .agents-btn.open { background: #f59e0b; border-color: #d97706; color: #fff; }
+  .agents-panel { margin: 0 9px; padding: 6px 8px; background: #fffbeb; border: 1.5px solid #fcd34d; border-top: none; border-radius: 0 0 10px 10px; display: flex; flex-direction: column; gap: 5px; }
+  .agent-row { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  .agent-client { font-weight: 900; color: #92400e; background: #fef3c7; border-radius: 5px; padding: 1px 6px; font-size: 11.5px; direction: ltr; }
+  .agent-name { flex: 1; font-weight: 800; color: #1f2328; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .agent-call { background: #0969da; color: #fff; text-decoration: none; border-radius: 8px; padding: 6px 9px; font-weight: 800; direction: ltr; white-space: nowrap; font-size: 13px; }
+  body.left-handed .agent-row { flex-direction: row-reverse; }
+  .agent-wa { background: #16a34a; color: #fff; text-decoration: none; border-radius: 8px; padding: 6px 9px; font-size: 14px; }
+  /* v37.3: Waze under the right thumb for right-handed drivers (default), under the left thumb in left-handed mode */
+  .ergo-nav-row { flex-direction: row-reverse; }
+  body.left-handed .ergo-nav-row { flex-direction: row; }
+  /* v37.4: stop number at the left edge (right-handed); mirrored in left-handed mode */
+  .ergo-addr-top { flex-direction: row-reverse; justify-content: flex-end; }
+  body.left-handed .ergo-addr-top { flex-direction: row; justify-content: flex-start; }
+  /* v37.5: address + client sit right next to the stop number */
+  .ergo-addr-text-stack { align-items: flex-end; }
+  .ergo-addr-text-stack .addr-text, .ergo-addr-text-stack .ergo-branch-line { text-align: left; }
+  body.left-handed .ergo-addr-text-stack { align-items: flex-start; }
+  body.left-handed .ergo-addr-text-stack .addr-text, body.left-handed .ergo-addr-text-stack .ergo-branch-line { text-align: right; }
   body.left-handed .ergo-addr-text-stack {
     align-items: flex-end;
   }
@@ -2901,10 +2926,6 @@
   </div>
 
   <div class="top-bar collapsed-bar" id="mainTopBar">
-    <!-- Long Green Play Button (visible before Play, hides once route starts) -->
-    <button type="button" class="play-route-btn" id="startRoutePlayBtn" onclick="handlePlayRouteButtonClick()">
-      ▶ התחל מסלול
-    </button>
 
     <!-- Always-Visible Compact Strip: Tap badges or "▾ תפריט" anytime to expand / collapse -->
     <div class="collapsed-mini-row" id="collapsedMiniRow">
@@ -2990,6 +3011,12 @@
     <input type="text" id="quickSearchInp" class="search-box" placeholder="🔍 חיפוש לפי מספר הזמנה, שם לקוח, כתובת או טלפון..." oninput="renderAll()">
   </div>
 
+  <!-- v38.3: Play button sits right above the first card (visible before Play, hides once the route starts) -->
+  <div class="play-btn-wrap">
+    <button type="button" class="play-route-btn" id="startRoutePlayBtn" onclick="handlePlayRouteButtonClick()">
+      ▶ התחל מסלול
+    </button>
+  </div>
   <div class="cards-list" id="routeBody"></div>
 
   <!-- End-of-List Finish Route Button -->
@@ -4701,11 +4728,17 @@
     renderAll();
   }
 
+  // v38.4: one stop = same address AND same branch; same address with a different branch gets its own number
+  function stopKeyOf(it) {
+    const n = (v) => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    return n(it && it.address) + '||' + n(it && it.branch);
+  }
+
   function renumberStops() {
     let stopNum = 0;
     let prevAddr = null;
     items.forEach(it => {
-      const norm = String(it.address || '').trim().toLowerCase();
+      const norm = stopKeyOf(it);
       if (norm !== prevAddr) {
         stopNum++;
         prevAddr = norm;
@@ -4717,7 +4750,7 @@
   function getConsecutiveBlocks() {
     const blocks = [];
     items.forEach(it => {
-      const norm = String(it.address || '').trim().toLowerCase();
+      const norm = stopKeyOf(it);
       if (blocks.length && blocks[blocks.length - 1].norm === norm) {
         blocks[blocks.length - 1].items.push(it);
       } else {
@@ -8225,7 +8258,7 @@
     const groups = [];
     const mapByNorm = new Map();
     items.forEach(it => {
-      const norm = String(it.address || '').trim().toLowerCase();
+      const norm = stopKeyOf(it);
       if (mapByNorm.has(norm)) {
         mapByNorm.get(norm).items.push(it);
       } else {
@@ -8647,7 +8680,16 @@
     requestAnimationFrame(() => {
       const cardEl = document.getElementById('card_' + id);
       if (cardEl) {
-        cardEl.scrollIntoView({ behavior: 'instant', block: 'center' });
+        // v37.7: the locked card sits halfway between the middle and the bottom of the screen
+        const rect = cardEl.getBoundingClientRect();
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+        const gap = 14;
+        const topIfCentered = (vh - rect.height) / 2;
+        const topIfBottom = vh - gap - rect.height;
+        const wantedTop = (topIfCentered + topIfBottom) / 2;
+        let top = window.scrollY + rect.top - wantedTop;
+        if (rect.height > vh - 2 * gap) top = window.scrollY + rect.top - gap;   // a very tall card: keep its top visible
+        window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
       }
       document.body.classList.add('screen-locked');
     });
@@ -9041,7 +9083,7 @@
     const boxesInPallet = getCartonsInsidePallet(entry, ordItem);
     const manCls = isManifest ? ' manifest-checked' : '';
     const orderBtnHtml = `<button type="button" class="ergo-order-code${manCls}" onclick="toggleManifest('${ordItem.id}')" title="לחץ לסימון / ביטול סימון הזמנה במניפסט">
-      ${isManifest ? '✓ ' : ''}${escapeHtml(ordItem.order || '—')}
+      ${isManifest ? '✓ ' : ''}${ordItem.client ? `<span class="ord-client">${escapeHtml(ordItem.client)}</span>` : ''}${escapeHtml(ordItem.order || '—')}
     </button>`;
 
     // Case A: Pallet-only order (expPallets > 0 and expBoxes === 0) -> 1 SINGLE row with 🪵 פאלט + מספר הזמנה
@@ -9282,15 +9324,16 @@
         <div class="card-kav-top">
           <div class="hdr-right-cluster">
             ${cornerPhaseHtml}
-            <span class="driver-name-pill" onclick="promptEditDriverName('${it.id}')" title="שם נהג (לחץ לעריכה)">🚚 ${escapeHtml(drvName)}</span>
+            ${agentsButtonHtml(groupItems, it.id)}
           </div>
           <div class="hdr-center-cluster">
-            <span class="card-kav-pill">קו ${escapeHtml(it.line || '1')}</span>
+            <span class="card-kav-pill" onclick="promptEditDriverName('${it.id}')" title="נהג וקו (לחץ לעריכת שם הנהג)" style="cursor:pointer;">${escapeHtml(drvName)} - קו ${escapeHtml(it.line || '1')}</span>
           </div>
           <div class="hdr-left-cluster">
             <button type="button" class="transfer-drv-btn" onclick="openTransferDriverModal('${it.id}')" title="העבר הזמנה לנהג אחר">⇄</button>
           </div>
         </div>
+        ${agentsPanelHtml(groupItems, it.id)}
 
         <div class="ergo-card-body">
           <!-- Step 1: Stop Badge + [Address & שם סניף aligned left of Stop Badge] + Waze -->
@@ -9429,6 +9472,56 @@
   })();
 
   // ============================================================================
+  // v38.1: AGENTS (סוכנים) OF EACH CLIENT — sent by the dispatcher in the link
+  // ============================================================================
+  var AGENTS_BY_CLIENT = {};
+  var agentsOpenCards = new Set();
+  function agentsForGroup(groupItems) {
+    const out = [];
+    const seen = new Set();
+    [...new Set(groupItems.map(x => String(x.client || '').trim()).filter(Boolean))].forEach(cl => {
+      (AGENTS_BY_CLIENT[cl] || []).forEach(a => {
+        const key = cl + '|' + a[1];
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push({ client: cl, name: a[0], phone: a[1] });
+      });
+    });
+    return out;
+  }
+  function agentsButtonHtml(groupItems, id) {
+    const list = agentsForGroup(groupItems);
+    if (!list.length) return '';
+    const open = agentsOpenCards.has(id);
+    return `<button type="button" class="agents-btn${open ? ' open' : ''}" onclick="toggleAgentsPanel('${id}')" title="אנשי קשר / סוכנים של הלקוח">📇 ${list.length}</button>`;
+  }
+  function agentsPanelHtml(groupItems, id) {
+    const list = agentsForGroup(groupItems);
+    if (!list.length) return '';
+    const rowsHtml = list.map(a => {
+      const digits = String(a.phone || '').replace(/\D/g, '');
+      const e164 = digits.startsWith('0') ? ('+972' + digits.slice(1)) : digits;
+      const wa = digits.startsWith('0') ? ('972' + digits.slice(1)) : digits;
+      return `<div class="agent-row">
+        <a class="agent-call" href="tel:${e164}">📞 ${escapeHtml(a.phone)}</a>
+        <a class="agent-wa" href="https://wa.me/${wa}" target="_blank" rel="noopener" title="WhatsApp">💬</a>
+        <span class="agent-name">${escapeHtml(a.name || 'סוכן')}</span>
+        <span class="agent-client">${escapeHtml(a.client)}</span>
+      </div>`;
+    }).join('');
+    return `<div class="agents-panel" id="agents_${id}" style="${agentsOpenCards.has(id) ? '' : 'display:none;'}">${rowsHtml}</div>`;
+  }
+  function toggleAgentsPanel(id) {
+    const p = document.getElementById('agents_' + id);
+    const open = !agentsOpenCards.has(id);
+    if (open) agentsOpenCards.add(id); else agentsOpenCards.delete(id);
+    if (p) p.style.display = open ? '' : 'none';
+    const card = document.getElementById('card_' + id);
+    const b = card && card.querySelector('.agents-btn');
+    if (b) b.classList.toggle('open', open);
+  }
+
+  // ============================================================================
   // v37: ROUTE FROM LINK (#r=...) — one page for every driver and every day.
   // The dispatch station packs the driver's stops into the link; nothing is stored on a server.
   // ============================================================================
@@ -9501,13 +9594,22 @@
     const stamp = Number(route.t) || 0;
     const dm = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (dm) ROUTE_DATE_LABEL = `${+dm[3]}.${+dm[2]}.${dm[1].slice(2)}`;
+    if (route.ag && typeof route.ag === 'object') {
+      AGENTS_BY_CLIENT = {};
+      Object.keys(route.ag).slice(0, 60).forEach(cl => {
+        const k = linkStr(cl, 30);
+        const arr = Array.isArray(route.ag[cl]) ? route.ag[cl] : [];
+        const clean = arr.slice(0, 12).map(a => [linkStr(a && a[0], 40), linkStr(a && a[1], 25)]).filter(a => /\d{6,}/.test(a[1].replace(/\D/g, '')));
+        if (k && clean.length) AGENTS_BY_CLIENT[k] = clean;
+      });
+    }
     if (Array.isArray(route.ds) && route.ds.length) {
       const ds = route.ds.map(x => linkStr(x, 40)).filter(Boolean);
       if (ds.length) COMPANY_DRIVERS = ds;
     }
 
     const linesTxt = [...new Set(route.i.map(x => linkStr(x.l, 10)))].join(',');
-    const prefix = 'yuro_rt_' + routeHashKey(date + '|' + drv + '|' + linesTxt);
+    const prefix = 'yuro_rt2_' + routeHashKey(date + '|' + drv + '|' + linesTxt);
     applyRouteKeys(prefix);
 
     const seen = {};
@@ -9567,8 +9669,8 @@
       fromLink.forEach(it => {
         if (oldState[it.id]) { state[it.id] = oldState[it.id]; return; }
         const entry = getEntry(it.id);
-        entry.manifest = it.cartonsFromLink > 0 || it.pallets === 0;
-        entry.palletManifest = it.pallets > 0;
+        entry.manifest = false;
+        entry.palletManifest = false;
         entry.cartons = it.cartonsFromLink;
         entry.pallets = it.pallets;
       });
