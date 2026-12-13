@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
+<meta name="description" content="YUROcompany — internal route list for our own delivery drivers. No login, no payments.">
+<meta name="robots" content="noindex, nofollow">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v39.2)</title>
+<title>מסלול נהג — YURO (v39.3)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -3003,7 +3005,7 @@
         <button type="button" class="ctrl-btn" id="gmapLayerBtn" onclick="cycleGoogleMapLayer()" title="החלף תצוגת מפה / לוויין">🛰️ לוויין</button>
         <button type="button" class="ctrl-btn" onclick="fitDaromMap()">🎯 מרכוז</button>
         <button type="button" class="ctrl-btn" id="dragPinModeBtn" onclick="togglePinMoveMode()" title="הזז נקודה ידנית על המפה או לחץ על סיכה לחיפוש רחוב">📌 תקן סיכה</button>
-        <button type="button" class="ctrl-btn" id="googleKeyBtn" onclick="configureGoogleGeocodeKey()" title="הגדר מפתח Google Maps API לדיוק Google ישיר">🔑 Google</button>
+
         <button type="button" class="ctrl-btn" id="toggleDaromMapBtn" onclick="toggleDaromMap()">הסתר מפה</button>
       </div>
     </div>
@@ -9577,7 +9579,7 @@
           <div style="font-size:42px;line-height:1;">📋✨</div>
           <div style="font-size:18px;font-weight:900;color:#1e3a8a;">שולחן העבודה נקי ומוכן למסלול חדש!</div>
           <div style="font-size:13.5px;font-weight:700;color:#475569;max-width:390px;line-height:1.45;">
-            צלם את דפי המניפסט של <strong>IQ Logistics</strong> או טען קובץ Excel כדי לבנות אוטומטית את כל הכרטיסיות, הטלפונים, הקרטונים והנקודות על המפה:
+            צלם את דפי המניפסט או טען קובץ Excel כדי לבנות אוטומטית את כל הכרטיסיות, הטלפונים, הקרטונים והנקודות על המפה:
           </div>
           <div class="empty-ws-actions">
             <button type="button" class="ws-big-btn ws-btn-cam" onclick="openNewWorkspaceModal()">
