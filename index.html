@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v39.8)</title>
+<title>מסלול נהג — YURO (v39.9)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -1003,11 +1003,11 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 6px;
     background: #ffffff;
     border: 1.5px solid #cbd5e1;
     border-radius: 11px;
-    padding: 9px 11px;
+    padding: 9px 8px;
     cursor: pointer;
     user-select: none;
     transition: background 0.12s ease, border-color 0.12s ease;
@@ -1045,11 +1045,13 @@
     font-weight: 900;
     color: #0f172a;
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.4px;
-    text-align: center;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    letter-spacing: 0.2px;
+    text-align: left;          /* v39.9: left, next to the stop number; the whole number is visible */
+    font-size: 14px;
+    letter-spacing: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;   /* a long number wraps to a second line, never hidden */
+    line-height: 1.15;
   }
   .order-fast-row.checked .order-fast-num {
     color: #14532d;
@@ -1410,18 +1412,19 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;   /* v39.9: next to the stop number */
     gap: 2px;
   }
   .order-fast-sub {
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 700;
     color: #475569;
     direction: rtl;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    text-align: left;
+    white-space: normal;       /* v39.9: the full address, wraps instead of being cut */
+    overflow-wrap: anywhere;
     max-width: 100%;
+    line-height: 1.25;
   }
   .ocr-seq-idx {
     background: #1e3a8a;
@@ -7635,7 +7638,7 @@
       const isMan = Boolean(getEntry(it.id).manifest);
       if (!isPaperView && ordersModalHideChecked && isMan) return;
       if (q) {
-        const hay = `${it.order || ''} ${it.stop || ''} ${it.branch || ''} ${it.city || ''}`.toLowerCase();
+        const hay = `${it.order || ''} ${it.stop || ''} ${it.branch || ''} ${it.city || ''} ${it.address || ''}`.toLowerCase();
         if (!hay.includes(q)) return;
       }
 
@@ -7644,7 +7647,12 @@
       const paperSeqBadge = isPaperView
         ? `<span class="paper-row-idx" title="מיקום השורה בדף שצולם">שורה ${idx + 1}</span>`
         : '';
-      const subInfo = [it.city, it.branch].filter(Boolean).join(' • ');
+      // v39.9: under the order number - only the client's full address
+      const subInfo = (() => {
+        const ad = String(it.address || '').trim(), ct = String(it.city || '').trim();
+        if (!ad || ad === 'כתובת להשלמה') return ct;
+        return (ct && !ad.includes(ct)) ? ad + ', ' + ct : ad;
+      })();
 
       const cQty = getEntry(it.id).cartons;
       const cartonsBadgeHtml = (typeof cQty === 'number' && cQty >= 1)
