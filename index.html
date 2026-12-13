@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v39.7)</title>
+<title>מסלול נהג — YURO (v39.8)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -258,6 +258,12 @@
     flex-shrink: 0;
     direction: rtl;
     cursor: pointer;
+  }
+  .order-fast-pallets {
+    background: #e0f2fe;
+    color: #075985;
+    border: 2px solid #0284c7;
+    font-weight: 900;
   }
   .order-fast-cartons.multi-box {
     background: #ffedd5;
@@ -7645,13 +7651,20 @@
         ? `<span class="order-fast-cartons${cQty > 1 ? ' multi-box' : ''}" onclick="editOrderCartons(event, '${it.id}')" title="לחץ לשינוי כמות קרטונים">📦 ${cQty}</span>`
         : `<span class="order-fast-cartons" style="opacity:0.55;font-size:11.5px;" onclick="editOrderCartons(event, '${it.id}')" title="לחץ להזנת כמות קרטונים">📦 ?</span>`;
 
+      // v39.8: pallets are shown next to (or instead of) the cartons
+      const pQty = getExpectedPallets(getEntry(it.id), it);
+      const palletsBadgeHtml = pQty > 0
+        ? `<span class="order-fast-cartons order-fast-pallets" onclick="editOrderPallets(event, '${it.id}')" title="לחץ לעריכת כמות פאלטים">🪵 ${pQty}</span>`
+        : '';
+      const cartonsShown = (pQty > 0 && !(typeof cQty === 'number' && cQty >= 1)) ? '' : cartonsBadgeHtml;
       rowsHtml.push(`<div class="order-fast-row${cls}" onclick="toggleManifest('${it.id}', true)">
         <span class="${stopCls}" title="מספר עצירה להעתקה למניפסט">${it.stop}</span>
         <div class="order-fast-mid">
           <span class="order-fast-num">${escapeHtml(it.order || '—')}</span>
           ${subInfo ? `<span class="order-fast-sub">${escapeHtml(subInfo)}</span>` : ''}
         </div>
-        ${cartonsBadgeHtml}
+        ${palletsBadgeHtml}
+        ${cartonsShown}
         ${paperSeqBadge}
         <button type="button" class="order-fast-chk" tabindex="-1" aria-label="סמן הזמנה">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round">
