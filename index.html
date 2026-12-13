@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v39.3)</title>
+<title>מסלול נהג — YURO (v39.6)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -348,6 +348,8 @@
     border: 2.5px solid #2563eb;
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
   }
+  .ctrl-btn.map-toggle-btn { background: #f97316; border-color: #ea580c; color: #fff; font-weight: 800; box-shadow: 0 1px 4px rgba(234,88,12,.45); }
+  .ctrl-btn.map-toggle-btn:active { background: #c2410c; }
   .ctrl-btn.build-route-btn {
     background: linear-gradient(135deg, #2563eb, #1d4ed8);
     color: #ffffff;
@@ -1972,6 +1974,9 @@
   .play-btn-wrap { max-width: 780px; margin: 0 auto 10px auto; }
   .play-btn-wrap .play-route-btn { margin-bottom: 0; min-height: 50px; }
 
+  .front-row { display: flex; align-items: stretch; gap: 6px; margin-bottom: 7px; }
+  .front-row .ctrl-btn { flex: 1 1 0; min-height: 42px; font-size: 14.5px; font-weight: 800; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+  .front-row .stat-pill { flex: 1.35 1 0; display: flex; align-items: center; justify-content: center; text-align: center; white-space: nowrap; font-size: 13.5px; font-weight: 800; padding: 6px 8px; border-radius: 9px; cursor: pointer; }
   .collapsed-mini-row {
     display: flex;
     align-items: center;
@@ -2960,6 +2965,12 @@
       </div>
     </div>
 
+    <!-- v39.6: orders list + cartons counter are on the front strip (always visible) -->
+    <div class="front-row" id="frontRow">
+      <button type="button" class="ctrl-btn orders-list-btn" onclick="openOrdersChecklistModal()">📋 רשימת הזמנות</button>
+      <span class="stat-pill pill-cartons" id="totalCartonsPill" onclick="setFilter('missing_cartons')" title="לחץ כדי להציג רק כתובות שחסרים להן קרטונים שטרם מוספרו">📦 קרטונים מוספרו: 0 / 38</span>
+    </div>
+
     <!-- Expandable Top Drawer with Large, Finger-Friendly 2-Column Buttons -->
     <div class="full-top-content" id="fullTopContent">
       <div class="stats-row">
@@ -2968,10 +2979,8 @@
           <span class="stat-pill pill-ret" id="retCount">↩ חוזרים: 0</span>
           <span class="stat-pill pill-rem" id="remCount">נותרו: 38 / 38</span>
           <span class="stat-pill pill-manifest" id="manifestCount" onclick="setFilter('unmarked_manifest')" title="לחץ לסינון הזמנות שטרם סומנו במניפסט">📋 מניפסט: 0 / 38</span>
-          <span class="stat-pill pill-cartons" id="totalCartonsPill" onclick="setFilter('missing_cartons')" title="לחץ כדי להציג רק כתובות שחסרים להן קרטונים שטרם מוספרו">📦 קרטונים מוספרו: 0 / 38</span>
         </div>
         <div class="controls">
-          <button type="button" class="ctrl-btn orders-list-btn" onclick="openOrdersChecklistModal()">📋 רשימת הזמנות</button>
           <button type="button" class="ctrl-btn carton-scan-btn" onclick="openCartonScannerModal()">📷 סרוק קרטון</button>
           <button type="button" class="ctrl-btn hand-toggle-btn" id="handModeBtn" onclick="toggleHandednessMode()" title="היפוך מראה מלא לימניים / שמאליים בלחיצה אחת">✋ ימין ↔ שמאל</button>
           <button type="button" class="ctrl-btn main-sort-btn" id="mainSortToggleBtn" onclick="toggleMainListSortMode()" title="החלפה מהירה בין סדר עצירה לסדר מניפסט">מיון: עצירה</button>
@@ -3000,13 +3009,10 @@
       <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
         <button type="button" class="ctrl-btn build-route-btn" id="buildRouteBtn" onclick="toggleBuildRouteMode()">👆 בניית מסלול בלחיצה</button>
         <button type="button" class="ctrl-btn" onclick="forceReGeocodeAll()" title="חשב מחדש מיקום GPS מדויק לכל הכתובות במהירות">⚡ דייק נקודות</button>
-        <button type="button" class="ctrl-btn" onclick="document.getElementById('kmlImportInp').click()" title="ייבא מיקומים מדויקים של Google My Maps מקובץ KML">📥 KML מגוגל</button>
-        <input type="file" id="kmlImportInp" accept=".kml,.xml" style="display:none;" onchange="importGoogleMyMapsKml(this.files); this.value='';">
-        <button type="button" class="ctrl-btn" id="gmapLayerBtn" onclick="cycleGoogleMapLayer()" title="החלף תצוגת מפה / לוויין">🛰️ לוויין</button>
         <button type="button" class="ctrl-btn" onclick="fitDaromMap()">🎯 מרכוז</button>
         <button type="button" class="ctrl-btn" id="dragPinModeBtn" onclick="togglePinMoveMode()" title="הזז נקודה ידנית על המפה או לחץ על סיכה לחיפוש רחוב">📌 תקן סיכה</button>
 
-        <button type="button" class="ctrl-btn" id="toggleDaromMapBtn" onclick="toggleDaromMap()">הסתר מפה</button>
+        <button type="button" class="ctrl-btn map-toggle-btn" id="toggleDaromMapBtn" onclick="toggleDaromMap()">🗺️ הצג מפה</button>
       </div>
     </div>
     <div class="geo-status-bar" id="geoStatusBar">
@@ -3022,7 +3028,7 @@
       </div>
     </div>
     <div class="map-container-rel">
-      <div id="daromMap"></div>
+      <div id="daromMap" style="display:none;"></div>
     </div>
   </div>
 
@@ -3541,13 +3547,19 @@
   let items = JSON.parse(JSON.stringify(INITIAL_ITEMS));
   let state = {};
   let geoCache = {};
+  const GEO_CONF_KEY_D = 'yuro_drv_geo_conf_v1';
+  let geoConfD = {};
+  try { geoConfD = JSON.parse(localStorage.getItem(GEO_CONF_KEY_D) || '{}') || {}; } catch (e) {}
+  const GEO_APPROX_KEY_D = 'yuro_drv_geo_approx_v1';
+  let geoApproxD = {};
+  try { geoApproxD = JSON.parse(localStorage.getItem(GEO_APPROX_KEY_D) || '{}') || {}; } catch (e) {}
   let manualPins = {};
   let editMode = false;
   let activeEditorId = null;
   let filterMode = 'all';
   let previousItemsSnapshot = null;
 
-  let dMap = null, dMarkers = null, dLine = null, dMapHidden = false, dBoundsPts = [];
+  let dMap = null, dMarkers = null, dLine = null, dMapHidden = true, dBoundsPts = [];
 
   function escapeHtml(s) {
     return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -8280,6 +8292,116 @@
     }
   }
 
+  // v39.4: exact points - the SAME Google search as in the dispatcher's station (through his own script)
+  function driverScriptGeoOn() { return Boolean(PHOTO_UPLOAD && PHOTO_UPLOAD.url && PHOTO_UPLOAD.tk); }
+  function googleQueryD(addr) {
+    return String(addr || '').replace(/^אחי\s+/, 'אח"י ').replace(/^(?:שד|שד')\s+/, 'שדרות ').trim();
+  }
+  function addressVariantsD(addr) {
+    const full = String(addr || '').trim();
+    const ci = full.lastIndexOf(',');
+    const street = ci > 0 ? full.slice(0, ci).trim() : full;
+    const city = ci > 0 ? full.slice(ci + 1).trim() : '';
+    const m = street.match(/^(.*?)\s+(\d+\s*[א-תA-Za-z]?(?:\s*\/\s*\d+)?)$/);
+    const name = (m ? m[1] : street).replace(/["'״׳`]/g, '').trim();
+    const num = m ? m[2].replace(/\s+/g, '') : '';
+    const out = [];
+    const add = (nm, withNum) => {
+      const v = `${nm}${withNum && num ? ' ' + num : ''}, ${city}`.replace(/\s+/g, ' ').trim();
+      if (v && v !== full && !out.includes(v)) out.push(v);
+    };
+    const words = name.split(/\s+/).filter(Boolean);
+    const expanded = name.replace(/^שד\s+/, 'שדרות ');
+    if (expanded !== name) add(expanded, true);
+    if (words.length >= 2) { add(words.slice().reverse().join(' '), true); add(expanded.split(/\s+/).reverse().join(' '), true); }
+    add('רחוב ' + name, true);
+    if (words.length >= 2) add('רחוב ' + words.slice().reverse().join(' '), true);
+    if (num) { add(name, false); if (words.length >= 2) add(words.slice().reverse().join(' '), false); }
+    return out.slice(0, 6);
+  }
+  function normGeoTxtD(t) { return String(t || '').replace(/["'״׳`”“\-–.,()]/g, ' ').replace(/קריית/g, 'קרית').replace(/\s+/g, '').toLowerCase(); }
+  function boundsForD(addr, city) {
+    let co = null; try { co = getCityCenterForAddr(addr, city); } catch (e) {}
+    const c = co && co.coords;
+    return c ? [c[0] - 0.07, c[1] - 0.08, c[0] + 0.07, c[1] + 0.08] : null;
+  }
+  function pickBestD(results, addr, city) {
+    let co = null; try { co = getCityCenterForAddr(addr, city); } catch (e) {}
+    const cityPt = co && co.coords;
+    const a = String(addr || ''); const ci = a.lastIndexOf(',');
+    const streetPart = ci > 0 ? a.slice(0, ci) : a;
+    const tokens = streetPart.replace(/\d+[א-תA-Za-z]?/g, ' ').split(/\s+/).map(normGeoTxtD).filter(t => t.length >= 3);
+    const hasNum = /\d/.test(streetPart);
+    const cityN = normGeoTxtD(String(city || '').replace(/\(.*?\)/g, ''));
+    let best = null;
+    for (const g of (results || [])) {
+      const tps = g.t || [];
+      if (!tps.some(t => t !== 'locality')) continue;
+      const lat = Number(g.lat), lng = Number(g.lng);
+      if (!(lat > 29.4 && lat < 33.4 && lng > 34.2 && lng < 35.9)) continue;
+      if (cityPt && (Math.abs(lat - cityPt[0]) > 0.09 || Math.abs(lng - cityPt[1]) > 0.09)) continue;
+      const f = normGeoTxtD(g.f);
+      const cityOk = !f || !cityN || f.includes(cityN);
+      const streetOk = !f || !tokens.length || tokens.some(t => f.includes(t));
+      const lt = String(g.lt || '');
+      const precise = !lt || lt === 'ROOFTOP' || lt === 'RANGE_INTERPOLATED' || (!hasNum && lt === 'GEOMETRIC_CENTER');
+      const score = (cityOk ? 4 : 0) + (streetOk ? 3 : 0) + (precise ? 2 : 0) - (g.pm ? 1 : 0);
+      if (!best || score > best.score) best = { pt: [lat, lng], conf: (cityOk && streetOk && precise && !g.pm) ? 'ok' : 'check', score };
+    }
+    return best;
+  }
+  async function postGeocodeD(queries) {
+    try {
+      const res = await fetch(PHOTO_UPLOAD.url, { method: 'POST', body: JSON.stringify({ tk: PHOTO_UPLOAD.tk, type: 'geocode', list: queries.map(q => (typeof q === 'string' ? { a: q } : { a: q.q, b: q.b || undefined })) }) });
+      const j = await res.json();
+      if (!j || !j.ok || !Array.isArray(j.res) || j.res.length !== queries.length) return null;
+      return j;
+    } catch (e) { return null; }
+  }
+  // returns true when the script answered (even if some addresses were not found)
+  async function geocodeAddrsViaScriptD(addrs, onProgress) {
+    const cityOf = a => { const it = items.find(x => String(x.address || '').trim() === a); return it ? it.city : ''; };
+    let answered = false, quota = false;
+    for (let i = 0; i < addrs.length && !quota; i += 25) {
+      const batch = addrs.slice(i, i + 25);
+      const j = await postGeocodeD(batch.map(a => ({ q: googleQueryD(a), b: boundsForD(a, cityOf(a)) })));
+      if (!j) { if (!answered) return false; break; }
+      answered = true; quota = Boolean(j.quota);
+      batch.forEach((a, k) => {
+        const best = pickBestD(j.res[k].r, a, cityOf(a));
+        if (best) { geoCache[a] = best.pt; if (best.conf === 'ok') delete geoConfD[a]; else geoConfD[a] = 'check'; }
+      });
+      try { localStorage.setItem(GEO_KEY, JSON.stringify(geoCache)); localStorage.setItem(GEO_CONF_KEY_D, JSON.stringify(geoConfD)); } catch (e) {}
+      if (onProgress) onProgress(Math.min(i + batch.length, addrs.length));
+      renderDaromMap();
+    }
+    // the ones Google did not find as written: other ways of writing the same address
+    const jobs = [];
+    addrs.filter(a => (!geoCache[a] || geoConfD[a] === 'check') && !manualPins[a]).forEach(a => addressVariantsD(a).forEach(v => jobs.push({ a, v })));
+    for (let i = 0; i < jobs.length && !quota; i += 25) {
+      const part = jobs.slice(i, i + 25).filter(x => !geoCache[x.a] || geoConfD[x.a] === 'check');
+      if (!part.length) continue;
+      const j = await postGeocodeD(part.map(x => ({ q: x.v, b: boundsForD(x.a, cityOf(x.a)) })));
+      if (!j) break;
+      quota = Boolean(j.quota);
+      part.forEach((x, k) => {
+        const best = pickBestD(j.res[k].r, x.a, cityOf(x.a));
+        if (best && (!geoCache[x.a] || best.conf === 'ok')) { geoCache[x.a] = best.pt; if (best.conf === 'ok') delete geoConfD[x.a]; else geoConfD[x.a] = 'check'; }
+      });
+      try { localStorage.setItem(GEO_KEY, JSON.stringify(geoCache)); localStorage.setItem(GEO_CONF_KEY_D, JSON.stringify(geoConfD)); } catch (e) {}
+    }
+    // still nothing: at least the real centre of the town (never a random spot)
+    const towns = [...new Set(addrs.filter(a => !geoCache[a] && !manualPins[a]).map(cityOf).filter(c => c && !geoApproxD['c:' + c]))];
+    if (towns.length && !quota) {
+      const j = await postGeocodeD(towns);
+      if (j) {
+        towns.forEach((t, k) => { for (const g of (j.res[k].r || [])) { const lat = Number(g.lat), lng = Number(g.lng); if (lat > 29.4 && lat < 33.4 && lng > 34.2 && lng < 35.9) { geoApproxD['c:' + t] = [lat, lng]; break; } } });
+        try { localStorage.setItem(GEO_APPROX_KEY_D, JSON.stringify(geoApproxD)); } catch (e) {}
+      }
+    }
+    return answered;
+  }
+
   async function geocodeAllMissingAddresses(forceRefit) {
     if (geocodeInProgress || !navigator.onLine) return;
     const uniqueAddrs = [...new Set(
@@ -8296,6 +8418,19 @@
 
     let completed = 0;
     const total = uniqueAddrs.length;
+
+    if (driverScriptGeoOn()) {
+      const answered = await geocodeAddrsViaScriptD(uniqueAddrs, (n) => { if (txt) txt.textContent = `⚡ ממקם נקודות ב-Google: ${n} מתוך ${total}...`; });
+      if (answered) {
+        const left = uniqueAddrs.filter(a => !geoCache[a] && !manualPins[a]);
+        if (left.length && txt) txt.textContent = `✅ אומתו ${total - left.length}/${total} נקודות (${left.length} משוערות — לחץ על הסיכה או "📌 תקן סיכה" לתיקון)`;
+        else if (bar) bar.style.display = 'none';
+        geocodeInProgress = false;
+        renderDaromMap();
+        if (forceRefit) fitDaromMap();
+        return;
+      }
+    }
 
     const BATCH_SIZE = 12;
     for (let i = 0; i < uniqueAddrs.length; i += BATCH_SIZE) {
@@ -8329,8 +8464,14 @@
 
   function forceReGeocodeAll() {
     if (geocodeInProgress) return;
-    geoCache = {};
-    try { localStorage.removeItem(GEO_KEY); } catch (e) {}
+    if (driverScriptGeoOn()) {
+      geoCache = {}; geoConfD = {};       // spots from the dispatcher's link and fixed pins (manualPins) are kept
+      try { localStorage.removeItem(GEO_KEY); } catch (e) {}
+    } else {
+      alert('חיפוש מדויק של Google זמין רק בקישור חדש מהמוקדן. הנקודות הקיימות נשארות במקומן — בקשו קישור חדש.');
+      geocodeAllMissingAddresses(true);
+      return;
+    }
     renderDaromMap();
     geocodeAllMissingAddresses(true);
   }
@@ -8340,7 +8481,7 @@
   }
 
   function isExactGps(addr) {
-    return Boolean(manualPins[addr] || PRECISE_COORDS[addr] || geoCache[addr]);
+    return Boolean(manualPins[addr] || PRECISE_COORDS[addr] || (geoCache[addr] && geoConfD[addr] !== 'check'));
   }
 
   function resolveCoords(addr, stopNum, itemHint) {
@@ -8349,6 +8490,11 @@
     if (PRECISE_COORDS[addr]) return PRECISE_COORDS[addr];
     const lm = itemHint ? matchKnownIsraeliLandmark(addr, itemHint.branch, itemHint.city) : matchKnownIsraeliLandmark(addr, '', '');
     if (lm) return lm;
+    const apx = itemHint && itemHint.city ? geoApproxD['c:' + itemHint.city] : null;
+    if (apx) {
+      const ang0 = ((stopNum * 137) % 360) * (Math.PI / 180);
+      return [apx[0] + Math.sin(ang0) * 0.0018, apx[1] + Math.cos(ang0) * 0.0018];
+    }
     const cityObj = getCityCenterForAddr(addr, itemHint && itemHint.city);
     if (cityObj) {
       const ang = ((stopNum * 137) % 360) * (Math.PI / 180);
@@ -8414,8 +8560,11 @@
     }
     dMapHidden = !dMapHidden;
     document.getElementById('daromMap').style.display = dMapHidden ? 'none' : 'block';
-    document.getElementById('toggleDaromMapBtn').textContent = dMapHidden ? 'הצג מפה' : 'הסתר מפה';
-    if (!dMapHidden && dMap) setTimeout(() => { dMap.invalidateSize(); fitDaromMap(); }, 80);
+    document.getElementById('toggleDaromMapBtn').textContent = dMapHidden ? '🗺️ הצג מפה' : '🗺️ הסתר מפה';
+    if (!dMapHidden) {
+      renderDaromMap();   // the map is built only when it is opened (it starts closed)
+      setTimeout(() => { if (dMap) { dMap.invalidateSize(); fitDaromMap(); } }, 80);
+    }
   }
 
   function fitDaromMap() {
@@ -8453,7 +8602,8 @@
       if (dMapHidden) {
         dMapHidden = false;
         mapEl.style.display = 'block';
-        document.getElementById('toggleDaromMapBtn').textContent = 'הסתר מפה';
+        document.getElementById('toggleDaromMapBtn').textContent = '🗺️ הסתר מפה';
+        renderDaromMap();
         if (dMap) setTimeout(() => dMap.invalidateSize(), 60);
       }
       btn.classList.add('finish-mode');
@@ -9756,8 +9906,27 @@
   function linkStr(v, max) { return String(v == null ? '' : v).slice(0, max || 300).trim(); }
 
   async function decodeRouteFromHash() {
-    const m = (location.hash || '').match(/[#&]r=([A-Za-z0-9_\-]+)/);
-    if (!m) return null;
+    let packed = '';
+    const ms = (location.hash || '').match(/[#&]s=([A-Za-z0-9_\-]+)\.([a-f0-9]{12})/);
+    if (ms) {
+      // v39.5: short link - the route is read from the dispatcher's Drive (kept on the phone after the first time)
+      const cacheKey = 'yuro_short_route_' + ms[2];
+      try {
+        const res = await fetch(`https://script.google.com/macros/s/${ms[1]}/exec?action=route&id=${ms[2]}`);
+        const j = await res.json();
+        if (j && j.ok && typeof j.data === 'string' && j.data.length > 10) {
+          packed = j.data;
+          try { localStorage.setItem(cacheKey, packed); } catch (e) {}
+        }
+      } catch (e) {}
+      if (!packed) { try { packed = localStorage.getItem(cacheKey) || ''; } catch (e) {} }
+      if (!packed) throw new Error('short link not loaded');
+    } else {
+      const m = (location.hash || '').match(/[#&]r=([A-Za-z0-9_\-]+)/);
+      if (!m) return null;
+      packed = m[1];
+    }
+    const m = [null, packed];
     const kind = m[1][0];
     let bytes = b64urlToBytes(m[1].slice(1));
     if (kind === 'z') bytes = await inflateLinkBytes(bytes);
@@ -9785,7 +9954,8 @@
     let route = null;
     try { route = await decodeRouteFromHash(); } catch (e) { route = null; }
     if (!route) {
-      if (/[#&]r=/.test(location.hash || '')) alert('הקישור פגום או נחתך בהעתקה — בקש מהסדרן לשלוח קישור חדש.');
+      if (/[#&]s=/.test(location.hash || '')) alert('לא הצלחתי לטעון את המסלול. בדוק שיש חיבור לאינטרנט ופתח שוב את הקישור מהווטסאפ.');
+      else if (/[#&]r=/.test(location.hash || '')) alert('הקישור פגום או נחתך בהעתקה — בקש מהסדרן לשלוח קישור חדש.');
       applyRouteKeys('yuro_drv_manual');
       loadAll();
       return;
