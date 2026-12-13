@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v39.9)</title>
+<title>מסלול נהג — YURO (v40.1)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -259,6 +259,16 @@
     direction: rtl;
     cursor: pointer;
   }
+  .removed-card {
+    display: flex; align-items: center; gap: 10px;
+    opacity: 0.5; background: #f1f5f9; border: 2px dashed #94a3b8;
+    padding: 10px 12px; margin-bottom: 10px; border-radius: 14px;
+  }
+  .removed-card .stop-badge-btn { opacity: 0.8; flex-shrink: 0; }
+  .removed-info { flex: 1; min-width: 0; direction: rtl; text-align: right; }
+  .removed-addr { font-size: 15px; font-weight: 800; color: #475569; text-decoration: line-through; }
+  .removed-sub { font-size: 12.5px; font-weight: 700; color: #64748b; }
+  .removed-restore-btn { flex-shrink: 0; opacity: 1; font-weight: 900; }
   .order-fast-pallets {
     background: #e0f2fe;
     color: #075985;
@@ -3608,6 +3618,7 @@
         }
       }
 
+      try { const rm = JSON.parse(localStorage.getItem(ITEMS_KEY + '_removed') || '[]'); removedItems = Array.isArray(rm) ? rm : []; } catch (e) { removedItems = []; }
       const savedSt = localStorage.getItem(STATE_KEY) || localStorage.getItem(OLD_V35_STATE) || localStorage.getItem(OLD_V34_STATE) || localStorage.getItem(OLD_V33_STATE) || localStorage.getItem(OLD_V32_STATE) || localStorage.getItem(OLD_V31_STATE) || localStorage.getItem(OLD_V30_STATE) || localStorage.getItem(OLD_V29_STATE) || localStorage.getItem(OLD_V28_STATE) || localStorage.getItem(OLD_V27_STATE) || localStorage.getItem(OLD_V26_STATE) || localStorage.getItem(OLD_V25_STATE) || localStorage.getItem(OLD_V24_STATE) || localStorage.getItem(OLD_V23_STATE) || localStorage.getItem(OLD_V22_STATE) || localStorage.getItem(OLD_V21_STATE) || localStorage.getItem(OLD_V20_STATE) || localStorage.getItem(OLD_V19_STATE) || localStorage.getItem(OLD_V18_STATE) || localStorage.getItem(OLD_V17_STATE) || localStorage.getItem(OLD_V16_STATE) || localStorage.getItem(OLD_V15_STATE) || localStorage.getItem(OLD_V14_STATE) || localStorage.getItem(OLD_V13_STATE) || localStorage.getItem(OLD_V12_STATE) || localStorage.getItem(OLD_V11_STATE);
       if (savedSt) state = JSON.parse(savedSt) || {};
     } catch (e) {}
@@ -3616,9 +3627,12 @@
     setTimeout(() => geocodeAllMissingAddresses(true), 120);
   }
 
+  // v40.1: deleted addresses are not erased - they stay on the list, faded, with their own number
+  let removedItems = [];
   function saveAll() {
     try {
       localStorage.setItem(ITEMS_KEY, JSON.stringify(items));
+      localStorage.setItem(ITEMS_KEY + '_removed', JSON.stringify(removedItems));
       localStorage.setItem(STATE_KEY, JSON.stringify(state));
       localStorage.setItem(EMPTY_WS_KEY, items.length === 0 ? '1' : '0');
     } catch (e) {}
@@ -4954,19 +4968,29 @@
     }
     const groupItems = getCardSiblingItems(id);
     if (!groupItems.length) return;
-    const sample = groupItems[0];
-    const msg = groupItems.length > 1
-      ? `למחוק כתובת זו (${groupItems.length} הזמנות של אותו לקוח)?\n${sample.address}`
-      : `למחוק כתובת זו?\n${sample.address}`;
-    if (!confirm(msg)) return;
-    previousItemsSnapshot = JSON.parse(JSON.stringify(items));
+    // v40.1: not erased - goes to the "deleted" list and stays on its place, faded, with the same stop number
     const delIds = new Set(groupItems.map(x => x.id));
+    groupItems.forEach(x => removedItems.push(JSON.parse(JSON.stringify(x))));
     items = items.filter(x => !delIds.has(x.id));
-    delIds.forEach(did => { delete state[did]; });
-    renumberStops();
     saveAll();
     renderAll();
-    document.getElementById('undoOptBtn').style.display = 'inline-block';
+  }
+
+  function restoreItem(id) {
+    if (routeStarted) { alert('לא ניתן לשחזר כתובת בזמן שהמסלול פעיל'); return; }
+    const rm = removedItems.find(x => x.id === id);
+    if (!rm) return;
+    const key = getClientCardGroupKey(rm);
+    const back = removedItems.filter(x => getClientCardGroupKey(x) === key);
+    const backIds = new Set(back.map(x => x.id));
+    removedItems = removedItems.filter(x => !backIds.has(x.id));
+    back.forEach(b => {
+      let pos = items.findIndex(x => (Number(x.stop) || 0) > (Number(b.stop) || 0));
+      if (pos < 0) pos = items.length;
+      items.splice(pos, 0, b);
+    });
+    saveAll();
+    renderAll();
   }
 
   function openAddModal(prefill) {
@@ -9525,11 +9549,32 @@
       });
     }
 
+    // v40.1: deleted addresses sit on their own place among the open ones (they never go up)
+    if (removedItems.length && (filterMode === 'all' || !filterMode)) {
+      [...removedItems].sort((a, b2) => (Number(a.stop) || 0) - (Number(b2.stop) || 0)).forEach(r => {
+        const rr = Object.assign({}, r, { _rm: true });
+        let pos = displayItems.findIndex(x => {
+          if (x._rm) return false;
+          const e = getEntry(x.id);
+          const closed = e.status === 'done' || e.status === 'returned';
+          return !closed && (Number(x.stop) || 0) > (Number(r.stop) || 0);
+        });
+        if (pos < 0) pos = displayItems.length;
+        displayItems.splice(pos, 0, rr);
+      });
+    }
+
     // 1. Compute global stats across all orders AND group same-client orders into 1 card per client!
     const clientGroups = [];
     const groupByKey = new Map();
 
     displayItems.forEach(it => {
+      if (it._rm) {
+        const rk = 'RM|' + getClientCardGroupKey(it);
+        if (groupByKey.has(rk)) groupByKey.get(rk).push(it);
+        else { const arr = [it]; groupByKey.set(rk, arr); clientGroups.push(arr); }
+        return;
+      }
       const entry = getEntry(it.id);
       const isDone = entry.status === 'done';
       const isRet  = entry.status === 'returned';
@@ -9566,6 +9611,23 @@
     // 2. Render 1 card per client group (1 order line for single-order clients; N lines ONLY when same client has N distinct orders!)
     clientGroups.forEach(groupItems => {
       const it = groupItems[0];
+      if (it._rm) {
+        const ords = groupItems.map(x => escapeHtml(String(x.order || '—'))).join(' · ');
+        const sn = escapeHtml(String(it.branch || it.client || ''));
+        const restoreBtn = !routeStarted
+          ? `<button type="button" class="ctrl-btn removed-restore-btn" onclick="restoreItem('${it.id}')" title="החזר כתובת זו לרשימה">↩ שחזר</button>`
+          : '';
+        cardsHtml.push(`<div class="stop-card removed-card" id="card_${it.id}">
+          <span class="stop-badge-btn" title="עצירה ${it.stop}">${it.stop}</span>
+          <div class="removed-info">
+            <div class="removed-addr">${escapeHtml(it.address || '')}${it.city ? ', ' + escapeHtml(it.city) : ''}</div>
+            ${sn ? `<div class="removed-sub">${sn}</div>` : ''}
+            <div class="removed-sub">${ords}</div>
+          </div>
+          ${restoreBtn}
+        </div>`);
+        return;
+      }
       const entry = getEntry(it.id);
 
       const isDone = groupItems.every(x => getEntry(x.id).status === 'done');
@@ -10063,6 +10125,13 @@
       try { oldState = JSON.parse(localStorage.getItem(STATE_KEY)) || {}; } catch (e) {}
       state = {};
       items = JSON.parse(JSON.stringify(INITIAL_ITEMS));
+      // v40.1: addresses the driver deleted stay deleted after an updated link
+      try {
+        const oldRm = JSON.parse(localStorage.getItem(ITEMS_KEY + '_removed') || '[]') || [];
+        const rmIds = new Set(oldRm.map(x => x.id));
+        removedItems = items.filter(x => rmIds.has(x.id));
+        items = items.filter(x => !rmIds.has(x.id));
+      } catch (e) { removedItems = []; }
       fromLink.forEach(it => {
         if (oldState[it.id]) { state[it.id] = oldState[it.id]; return; }
         const entry = getEntry(it.id);
