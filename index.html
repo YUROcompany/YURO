@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v40.1)</title>
+<title>מסלול נהג — YURO (v40.2)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -2958,6 +2958,14 @@
   .card-kav-top .hdr-center-cluster > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .card-kav-top .agents-btn { width: 60px; min-width: 60px; height: 44px; flex-direction: column; justify-content: center; gap: 1px; font-size: 12px; line-height: 1.05; border-radius: 10px; padding: 0 3px; }
   .agents-empty { font-size: 13.5px; font-weight: 700; color: #64748b; text-align: center; padding: 8px 6px; }
+
+  /* v40.2: estimated arrival time next to the driver/line pill (the transfer button disappears after the route starts) */
+  .card-kav-top .hdr-center-cluster { gap: 6px; }
+  .card-kav-pill { padding: 2px 8px !important; font-size: 15px !important; white-space: nowrap; }
+  .eta-pill { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.05; background: #fff7d6; border: 1.5px solid #e0b100; color: #5a4300; border-radius: 10px; padding: 1px 7px; direction: ltr; white-space: nowrap; }
+  .eta-pill b { font-size: 16px; font-weight: 900; }
+  .eta-pill small { font-size: 10.5px; font-weight: 800; color: #8a6a00; }
+  .stop-card.done .eta-pill, .stop-card.returned .eta-pill { opacity: .45; }
 </style>
   <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -3609,7 +3617,11 @@
         if (Array.isArray(parsed) && parsed.length > 0) {
           const notesById = new Map(INITIAL_ITEMS.map(x => [x.id, x.notes || '']));
           const notesByOrd = new Map(INITIAL_ITEMS.map(x => [x.order, x.notes || '']));
+          const etaById = new Map(INITIAL_ITEMS.map(x => [x.id, x]));
+          const etaByOrd = new Map(INITIAL_ITEMS.map(x => [x.order, x]));
           parsed.forEach(p => {
+            const src = etaById.get(p.id) || etaByOrd.get(p.order);   // v40.2: the arrival time always follows the newest link
+            if (src) { p.eta = src.eta || ''; p.etaTo = src.etaTo || ''; }
             if (typeof p.notes !== 'string' || !p.notes) {
               p.notes = notesById.get(p.id) || notesByOrd.get(p.order) || '';
             }
@@ -9752,9 +9764,10 @@
           </div>
           <div class="hdr-center-cluster">
             <span class="card-kav-pill" onclick="promptEditDriverName('${it.id}')" title="נהג וקו (לחץ לעריכת שם הנהג)" style="cursor:pointer;">${escapeHtml(drvName)} - קו ${escapeHtml(it.line || '1')}</span>
+            ${it.eta ? `<span class="eta-pill" title="זמן הגעה משוער ללקוח"><b>${escapeHtml(it.eta)}</b>${it.etaTo ? `<small>${escapeHtml(it.eta)}–${escapeHtml(it.etaTo)}</small>` : ''}</span>` : ''}
           </div>
           <div class="hdr-left-cluster">
-            <button type="button" class="transfer-drv-btn" onclick="openTransferDriverModal('${it.id}')" title="העבר הזמנה לנהג אחר">⇄</button>
+            ${routeStarted ? '' : `<button type="button" class="transfer-drv-btn" onclick="openTransferDriverModal('${it.id}')" title="העבר הזמנה לנהג אחר">⇄</button>`}
           </div>
         </div>
         ${agentsPanelHtml(groupItems, it.id)}
@@ -10087,6 +10100,8 @@
         phone: linkStr(x.p, 60),
         line: linkStr(x.l, 10) || '1',
         notes: linkStr(x.n, 300),
+        eta: /^\d{2}:\d{2}$/.test(String(x.e || '')) ? String(x.e) : '',
+        etaTo: /^\d{2}:\d{2}$/.test(String(x.w || '')) ? String(x.w) : '',
         cartonsFromLink: Math.max(0, parseInt(x.ct, 10) || 0)
       };
     });
