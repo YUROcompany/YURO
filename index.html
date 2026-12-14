@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v40.2)</title>
+<title>מסלול נהג — YURO (v40.3)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -872,6 +872,17 @@
     background: #f3f4f6; color: #4b5563; border: 1px solid #d1d5db;
     padding: 8px 10px; border-radius: 7px; font-size: 13.5px; font-weight: 700; cursor: pointer;
   }
+
+  /* v40.3: return editor = reason on a full row, buttons below: [tomorrow] [save] [x] */
+  .ret-btn-row { display: flex; gap: 6px; margin-top: 6px; }
+  .ret-btn-row button { height: 40px; }
+  .tomorrow-btn {
+    flex: 1.2; background: #f97316; color: #ffffff; border: none;
+    border-radius: 7px; font-size: 15px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  .ret-btn-row .save-note-btn { flex: 1; font-size: 15px; }
+  .ret-btn-row .cancel-ret-btn { width: 44px; padding: 0; font-size: 16px; }
+  .ret-note-display.tomorrow { background: #fff7ed; border-color: #fdba74; border-right-color: #f97316; color: #c2410c; }
 
   /* DONE card state */
   .stop-card.done {
@@ -3661,7 +3672,8 @@
   function markOf(it) {
     const e = state[it.id] || {};
     const st = e.status === 'done' || e.status === 'returned' ? e.status : 'pending';
-    return { st, r: st === 'returned' ? String(e.comment || '').slice(0, 200) : '' };
+    // v40.3: a return the driver sent "⏭ למחר" starts with the marker "⏭|" (the station carries only those to tomorrow)
+    return { st, r: st === 'returned' ? ((e.tomorrow ? '⏭|' : '') + String(e.comment || '')).slice(0, 200) : '' };
   }
   function queueChangedMarks() {
     if (!photoUploadOn() || !PHOTO_UPLOAD.date) return;
@@ -7767,7 +7779,7 @@
     }
     const anyRet = groupItems.some(x => getEntry(x.id).status === 'returned');
     if (!anyRet) {
-      groupItems.forEach(x => { getEntry(x.id).status = 'returned'; });
+      groupItems.forEach(x => { const e0 = getEntry(x.id); e0.status = 'returned'; e0.tomorrow = false; });
       activeEditorId = primaryId;
       saveAll();
       renderAll();
@@ -7788,6 +7800,15 @@
   }
 
   function closeEditor(id) {
+    // v40.3: "שמור" = the order just goes back to the warehouse (it is NOT carried to tomorrow)
+    getCardSiblingItems(id).forEach(x => { getEntry(x.id).tomorrow = false; });
+    activeEditorId = null;
+    saveAll();
+    renderAll();
+  }
+  // v40.3: "⏭ למחר" saves the return and the station moves the order to tomorrow automatically
+  function carryTomorrow(id) {
+    getCardSiblingItems(id).forEach(x => { const e = getEntry(x.id); e.status = 'returned'; e.tomorrow = true; });
     activeEditorId = null;
     saveAll();
     renderAll();
@@ -7799,6 +7820,7 @@
       const e = getEntry(x.id);
       e.status = 'pending';
       e.comment = '';
+      e.tomorrow = false;
     });
     activeEditorId = null;
     saveAll();
@@ -9734,14 +9756,19 @@
           <div class="ret-editor">
             <div class="input-row">
               <input type="text" id="inp_${it.id}" class="ret-input" value="${escapeHtml(entry.comment)}" placeholder="כתוב סיבת החזרה..." oninput="updateComment('${it.id}', this.value)" onkeydown="if(event.key==='Enter') closeEditor('${it.id}')">
-              <button type="button" class="save-note-btn" onclick="closeEditor('${it.id}')">שמור</button>
+            </div>
+            <div class="ret-btn-row">
+              <button type="button" class="tomorrow-btn" onclick="carryTomorrow('${it.id}')" title="שומר ומעביר את ההזמנה למחר אוטומטית">⏭ למחר</button>
+              <button type="button" class="save-note-btn" onclick="closeEditor('${it.id}')" title="שומר את הסיבה — ההזמנה חוזרת למחסן">שמור</button>
               <button type="button" class="cancel-ret-btn" onclick="clearReturn('${it.id}')" title="בטל החזרה">✕</button>
             </div>
           </div>
         </div>`;
       } else if (isRet) {
         returnFooterHtml = `<div class="card-return-footer">
-          <div class="ret-note-display" onclick="openEditor('${it.id}')">${cText ? ('↩ חוזר: ' + escapeHtml(cText) + ' ✎') : '↩ חוזר — לחץ לכתיבת סיבה ✎'}</div>
+          ${groupItems.some(x => getEntry(x.id).tomorrow)
+            ? `<div class="ret-note-display tomorrow" onclick="openEditor('${it.id}')">⏭ יועבר למחר${cText ? ' — ' + escapeHtml(cText) : ''} ✎</div>`
+            : `<div class="ret-note-display" onclick="openEditor('${it.id}')">${cText ? ('↩ חוזר: ' + escapeHtml(cText) + ' ✎') : '↩ חוזר — לחץ לכתיבת סיבה ✎'}</div>`}
         </div>`;
       }
 
