@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v40.4)</title>
+<title>מסלול נהג — YURO (v40.5)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -3652,6 +3652,7 @@
 
   // v40.1: deleted addresses are not erased - they stay on the list, faded, with their own number
   let removedItems = [];
+  let MOVED_ITEMS = [];
   function saveAll() {
     try {
       localStorage.setItem(ITEMS_KEY, JSON.stringify(items));
@@ -9583,6 +9584,9 @@
       });
     }
 
+    if (MOVED_ITEMS.length && (filterMode === 'all' || !filterMode)) {
+      MOVED_ITEMS.forEach(r => displayItems.push(Object.assign({}, r, { _rm: true, _moved: true })));
+    }
     // v40.1: deleted addresses sit on their own place among the open ones (they never go up)
     if (removedItems.length && (filterMode === 'all' || !filterMode)) {
       [...removedItems].sort((a, b2) => (Number(a.stop) || 0) - (Number(b2.stop) || 0)).forEach(r => {
@@ -9645,6 +9649,19 @@
     // 2. Render 1 card per client group (1 order line for single-order clients; N lines ONLY when same client has N distinct orders!)
     clientGroups.forEach(groupItems => {
       const it = groupItems[0];
+      if (it._rm && it._moved) {
+        const mv = groupItems.map(x => escapeHtml(String(x.order || '—'))).join(' · ');
+        cardsHtml.push(`<div class="stop-card removed-card" id="card_${it.id}" style="border:2px solid #f59e0b;background:#fffbeb;">
+          <span class="stop-badge-btn" style="background:#f59e0b;">⇄</span>
+          <div class="removed-info">
+            <div class="removed-addr">${escapeHtml(it.address || '')}${it.city ? ', ' + escapeHtml(it.city) : ''}</div>
+            <div class="removed-sub" style="color:#b45309;font-weight:900;font-size:15px;">⇄ הועברה ל-${escapeHtml(it.movedTo)}${(/\(\d+\.\d+\)/.exec(it.notes || '') || [''])[0] ? ' ' + /\(\d+\.\d+\)/.exec(it.notes)[0] : ''}</div>
+            ${it.branch || it.client ? `<div class="removed-sub">${escapeHtml(it.branch || it.client)}</div>` : ''}
+            <div class="removed-sub">${mv}</div>
+          </div>
+        </div>`);
+        return;
+      }
       if (it._rm) {
         const ords = groupItems.map(x => escapeHtml(String(x.order || '—'))).join(' · ');
         const sn = escapeHtml(String(it.branch || it.client || ''));
@@ -10107,12 +10124,12 @@
       if (ds.length) COMPANY_DRIVERS = ds;
     }
 
-    const linesTxt = [...new Set(route.i.map(x => linkStr(x.l, 10)))].join(',');
+    const linesTxt = [...new Set(route.i.filter(x => !x.m).map(x => linkStr(x.l, 10)))].join(',');
     const prefix = 'yuro_rt2_' + routeHashKey(date + '|' + drv + '|' + linesTxt);
     applyRouteKeys(prefix);
 
     const seen = {};
-    const fromLink = route.i.map((x, idx) => {
+    let fromLink = route.i.map((x, idx) => {
       const ord = linkStr(x.o, 60);
       let id = 'r_' + (ord ? ord.replace(/[^\w\-]/g, '_') : 'row' + idx);
       if (seen[id]) id += '_' + idx;
@@ -10129,9 +10146,13 @@
         notes: linkStr(x.n, 300),
         eta: /^\d{2}:\d{2}$/.test(String(x.e || '')) ? String(x.e) : '',
         etaTo: /^\d{2}:\d{2}$/.test(String(x.w || '')) ? String(x.w) : '',
-        cartonsFromLink: Math.max(0, parseInt(x.ct, 10) || 0)
+        cartonsFromLink: Math.max(0, parseInt(x.ct, 10) || 0),
+        movedTo: linkStr(x.m, 40)
       };
     });
+    // v40.5: points the dispatcher gave to another driver: only a grey card with the address and the name
+    MOVED_ITEMS = fromLink.filter(it => it.movedTo).map(it => ({ id: it.id, order: it.order, client: it.client, branch: it.branch, address: it.address, city: it.city, stop: 999, notes: it.notes, movedTo: it.movedTo }));
+    fromLink = fromLink.filter(it => !it.movedTo);
     INITIAL_ITEMS = fromLink.map(it => { const c = Object.assign({}, it); delete c.cartonsFromLink; return c; });
 
     // spots the dispatcher confirmed in the station -> same pins on the driver's map
