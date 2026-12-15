@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v40.5)</title>
+<title>מסלול נהג — YURO (v40.7)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -3645,6 +3645,7 @@
       const savedSt = localStorage.getItem(STATE_KEY) || localStorage.getItem(OLD_V35_STATE) || localStorage.getItem(OLD_V34_STATE) || localStorage.getItem(OLD_V33_STATE) || localStorage.getItem(OLD_V32_STATE) || localStorage.getItem(OLD_V31_STATE) || localStorage.getItem(OLD_V30_STATE) || localStorage.getItem(OLD_V29_STATE) || localStorage.getItem(OLD_V28_STATE) || localStorage.getItem(OLD_V27_STATE) || localStorage.getItem(OLD_V26_STATE) || localStorage.getItem(OLD_V25_STATE) || localStorage.getItem(OLD_V24_STATE) || localStorage.getItem(OLD_V23_STATE) || localStorage.getItem(OLD_V22_STATE) || localStorage.getItem(OLD_V21_STATE) || localStorage.getItem(OLD_V20_STATE) || localStorage.getItem(OLD_V19_STATE) || localStorage.getItem(OLD_V18_STATE) || localStorage.getItem(OLD_V17_STATE) || localStorage.getItem(OLD_V16_STATE) || localStorage.getItem(OLD_V15_STATE) || localStorage.getItem(OLD_V14_STATE) || localStorage.getItem(OLD_V13_STATE) || localStorage.getItem(OLD_V12_STATE) || localStorage.getItem(OLD_V11_STATE);
       if (savedSt) state = JSON.parse(savedSt) || {};
     } catch (e) {}
+    try { stampTimes(true); } catch (e) {}
     renderAll();
     syncPodCountsFromDb();
     setTimeout(() => geocodeAllMissingAddresses(true), 120);
@@ -3653,7 +3654,41 @@
   // v40.1: deleted addresses are not erased - they stay on the list, faded, with their own number
   let removedItems = [];
   let MOVED_ITEMS = [];
+  // v40.7: the REAL time of every ✓ / ↩ is kept on the card (e.at); the next points move by the delay (real time - planned time)
+  let _stSnap = null;
+  function stampTimes(init) {
+    if (!_stSnap || init) { _stSnap = {}; Object.keys(state).forEach(id => { _stSnap[id] = state[id] && state[id].status; }); return; }
+    Object.keys(state).forEach(id => {
+      const e = state[id]; if (!e) return;
+      const prev = _stSnap[id] || 'pending';
+      if (e.status !== prev) { if (e.status === 'done' || e.status === 'returned') e.at = Date.now(); else delete e.at; }
+      _stSnap[id] = e.status;
+    });
+  }
+  let LIVE_ETA = {};
+  function computeLiveEtas() {
+    const out = {};
+    const hmOf = t => { const m = /^(\d{2}):(\d{2})$/.exec(String(t || '')); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+    const fmt = v => { v = Math.max(0, Math.min(23 * 60 + 59, Math.round(v))); return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); };
+    const todayStr = new Date().toDateString();
+    const list = items.map((it, i) => ({ it, i })).filter(q => !q.it.transferredOut && !q.it.removed).sort((a, b) => (Number(a.it.stop) || 9999) - (Number(b.it.stop) || 9999) || a.i - b.i).map(q => q.it);
+    let delay = null;
+    list.forEach(it => {
+      const e = state[it.id] || {};
+      const pl = hmOf(it.eta);
+      if ((e.status === 'done' || e.status === 'returned') && e.at) {
+        const d = new Date(e.at), am = d.getHours() * 60 + d.getMinutes();
+        out[it.id] = { eta: fmt(am), etaTo: '', actual: true };
+        if (pl !== null && d.toDateString() === todayStr) delay = am - pl;
+      } else if (delay !== null && pl !== null && e.status !== 'done' && e.status !== 'returned') {
+        const to = hmOf(it.etaTo);
+        out[it.id] = { eta: fmt(Math.round((pl + delay) / 5) * 5), etaTo: to !== null ? fmt(Math.round((to + delay) / 5) * 5) : '', live: true };
+      }
+    });
+    return out;
+  }
   function saveAll() {
+    try { stampTimes(); } catch (e) {}
     try {
       localStorage.setItem(ITEMS_KEY, JSON.stringify(items));
       localStorage.setItem(ITEMS_KEY + '_removed', JSON.stringify(removedItems));
@@ -9549,6 +9584,7 @@
   }
 
   function renderAll() {
+    try { LIVE_ETA = computeLiveEtas(); } catch (e) { LIVE_ETA = {}; }
     applyHandednessUI();
     syncTopBarCollapseUI();
 
@@ -9808,7 +9844,7 @@
           </div>
           <div class="hdr-center-cluster">
             <span class="card-kav-pill" onclick="promptEditDriverName('${it.id}')" title="נהג וקו (לחץ לעריכת שם הנהג)" style="cursor:pointer;">${escapeHtml(drvName)} - קו ${escapeHtml(it.line || '1')}</span>
-            ${it.eta ? `<span class="eta-pill" title="זמן הגעה משוער ללקוח"><b>${escapeHtml(it.eta)}</b>${it.etaTo ? `<small>${escapeHtml(it.eta)}–${escapeHtml(it.etaTo)}</small>` : ''}</span>` : ''}
+            ${(() => { const L = LIVE_ETA[it.id]; if (L && L.actual) return `<span class="eta-pill" style="background:#dcfce7;border-color:#16a34a;color:#166534;opacity:1;" title="שעת ההגעה בפועל"><b>✓ ${escapeHtml(L.eta)}</b><small>בפועל</small></span>`; if (L && L.live) return `<span class="eta-pill" title="זמן הגעה מעודכן לפי השעה האמיתית של הנקודה האחרונה"><b>${escapeHtml(L.eta)}</b>${L.etaTo ? `<small>🔄 ${escapeHtml(L.eta)}–${escapeHtml(L.etaTo)}</small>` : '<small>🔄</small>'}</span>`; return it.eta ? `<span class="eta-pill" title="זמן הגעה משוער ללקוח"><b>${escapeHtml(it.eta)}</b>${it.etaTo ? `<small>${escapeHtml(it.eta)}–${escapeHtml(it.etaTo)}</small>` : ''}</span>` : ''; })()}
           </div>
           <div class="hdr-left-cluster">
             ${routeStarted ? '' : `<button type="button" class="transfer-drv-btn" onclick="openTransferDriverModal('${it.id}')" title="העבר הזמנה לנהג אחר">⇄</button>`}
@@ -10090,6 +10126,54 @@
     } catch (e) {}
   }
 
+  // v40.7: a shared map of ALL the points (link from the dispatcher): colored numbered pins per driver, a line per driver, driver filter
+  function showSharedMap(route) {
+    const pts = route.i.map(x => ({ dn: linkStr(x.dn, 40), cc: /^#[0-9a-fA-F]{3,8}$/.test(x.cc || '') ? x.cc : '#2563eb', cf: /^#[0-9a-fA-F]{3,8}$/.test(x.cf || '') ? x.cf : '#fff', s: linkStr(x.s, 6), la: Number(x.la), lo: Number(x.lo), a: linkStr(x.a, 120), c: linkStr(x.c, 40), k: linkStr(x.k, 60), l: linkStr(x.l, 10), o: linkStr(x.o, 40) })).filter(x => isFinite(x.la) && isFinite(x.lo));
+    document.body.style.overflow = 'hidden';
+    const root = document.createElement('div');
+    root.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#fff;display:flex;flex-direction:column;direction:rtl;font-family:inherit;';
+    const dm = String(route.d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    root.innerHTML = `<div style="padding:8px 10px;background:#143554;color:#fff;font-weight:900;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px;"><span>🗺️ מפת מסלולים${dm ? ' — ' + (+dm[3]) + '.' + (+dm[2]) : ''}</span><span style="font-size:13px;font-weight:700;">${pts.length} נקודות</span></div>
+      <div id="smChips" style="padding:6px 8px;display:flex;gap:6px;flex-wrap:wrap;background:#f1f5f9;border-bottom:1px solid #cbd5e1;"></div>
+      <div id="smMap" style="flex:1;min-height:0;"></div>`;
+    document.body.appendChild(root);
+    const map = L.map('smMap', { zoomControl: true, preferCanvas: false });
+    L.tileLayer('https://mt1.google.com/vt/lyrs=m&hl=iw&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: 'Google Maps' }).addTo(map);
+    const names = [...new Set(pts.map(p => p.dn))];
+    const groups = {}, shown = new Set(names);
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    names.forEach(n => {
+      const list = pts.filter(p => p.dn === n).sort((a, b) => (parseInt(a.s, 10) || 9999) - (parseInt(b.s, 10) || 9999));
+      const g = L.layerGroup();
+      if (list.length > 1) L.polyline(list.map(p => [p.la, p.lo]), { color: list[0].cc, weight: 3, opacity: 0.7 }).addTo(g);
+      list.forEach(p => {
+        const ic = L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: `<div style="width:28px;height:28px;border-radius:50%;background:${p.cc};color:${p.cf};border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;">${esc(p.s)}</div>` });
+        const nav = `https://www.google.com/maps/dir/?api=1&destination=${p.la},${p.lo}&travelmode=driving`;
+        L.marker([p.la, p.lo], { icon: ic }).bindPopup(`<div style="direction:rtl;font-weight:800;min-width:170px;">${esc(p.s)}. ${esc(p.a)}${p.c ? ', ' + esc(p.c) : ''}<div style="font-size:13px;color:#475569;margin-top:3px;">${esc(p.dn)}${p.l ? ' • קו ' + esc(p.l) : ''}${p.k ? ' • ' + esc(p.k) : ''}${p.o ? '<br>הזמנה ' + esc(p.o) : ''}</div><a href="${nav}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;padding:5px 10px;background:#16a34a;color:#fff;border-radius:8px;text-decoration:none;">🧭 ניווט</a></div>`).addTo(g);
+      });
+      groups[n] = g; g.addTo(map);
+    });
+    const chips = document.getElementById('smChips');
+    const draw = () => {
+      chips.innerHTML = '';
+      const all = document.createElement('button');
+      all.textContent = 'הכל'; all.style.cssText = 'padding:5px 12px;border-radius:14px;border:2px solid #143554;font-weight:900;font-family:inherit;background:' + (shown.size === names.length ? '#143554' : '#fff') + ';color:' + (shown.size === names.length ? '#fff' : '#143554') + ';';
+      all.onclick = () => { names.forEach(n => { shown.add(n); groups[n].addTo(map); }); draw(); };
+      chips.appendChild(all);
+      names.forEach(n => {
+        const p0 = pts.find(p => p.dn === n), on = shown.has(n), cnt = pts.filter(p => p.dn === n).length;
+        const b = document.createElement('button');
+        b.textContent = `${n} (${cnt})`;
+        b.style.cssText = `padding:5px 12px;border-radius:14px;border:2px solid ${p0.cc};font-weight:900;font-family:inherit;background:${on ? p0.cc : '#fff'};color:${on ? p0.cf : '#334155'};opacity:${on ? 1 : .55};`;
+        b.onclick = () => { if (shown.has(n)) { shown.delete(n); map.removeLayer(groups[n]); } else { shown.add(n); groups[n].addTo(map); } draw(); };
+        chips.appendChild(b);
+      });
+    };
+    draw();
+    try { map.fitBounds(pts.map(p => [p.la, p.lo]), { padding: [30, 30] }); } catch (e) { map.setView([31.9, 34.9], 8); }
+    setTimeout(() => map.invalidateSize(), 200);
+  }
+
   async function bootFromLinkThenLoad() {
     let route = null;
     try { route = await decodeRouteFromHash(); } catch (e) { route = null; }
@@ -10101,6 +10185,7 @@
       return;
     }
 
+    if (route.map === 1) { showSharedMap(route); return; }
     const date = linkStr(route.d, 20);
     const drv = linkStr(route.n, 40);
     const stamp = Number(route.t) || 0;
@@ -10150,7 +10235,7 @@
         movedTo: linkStr(x.m, 40)
       };
     });
-    // v40.5: points the dispatcher gave to another driver: only a grey card with the address and the name
+    // v40.7: points the dispatcher gave to another driver: only a grey card with the address and the name
     MOVED_ITEMS = fromLink.filter(it => it.movedTo).map(it => ({ id: it.id, order: it.order, client: it.client, branch: it.branch, address: it.address, city: it.city, stop: 999, notes: it.notes, movedTo: it.movedTo }));
     fromLink = fromLink.filter(it => !it.movedTo);
     INITIAL_ITEMS = fromLink.map(it => { const c = Object.assign({}, it); delete c.cartonsFromLink; return c; });
