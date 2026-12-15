@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v40.7)</title>
+<title>מסלול נהג — YURO (v40.8)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -446,6 +446,11 @@
   }
   .d-pin.done { background: #22c55e; color: #ffffff; border-color: #ffffff; }
   .d-pin.ret  { background: #dc2626; color: #ffffff; border-color: #ffffff; transform: scale(1.12); }
+  .d-pin.carry { background: #f97316; }
+  .d-pin { position: relative; }
+  .d-pin .d-st { position: absolute; top: -9px; left: -9px; min-width: 18px; height: 18px; line-height: 14px; border-radius: 9px; font-size: 12px; font-weight: 900; text-align: center; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .d-pin .d-st.ret { background: #b91c1c; }
+  .d-pin .d-st.carry { background: #ea580c; }
 
   .search-wrap {
     max-width: 780px;
@@ -3654,7 +3659,7 @@
   // v40.1: deleted addresses are not erased - they stay on the list, faded, with their own number
   let removedItems = [];
   let MOVED_ITEMS = [];
-  // v40.7: the REAL time of every ✓ / ↩ is kept on the card (e.at); the next points move by the delay (real time - planned time)
+  // v40.8: the REAL time of every ✓ / ↩ is kept on the card (e.at); the next points move by the delay (real time - planned time)
   let _stSnap = null;
   function stampTimes(init) {
     if (!_stSnap || init) { _stSnap = {}; Object.keys(state).forEach(id => { _stSnap[id] = state[id] && state[id].status; }); return; }
@@ -8905,12 +8910,14 @@
 
         const allDone = visibleOrders.every(it => (state[it.id] || {}).status === 'done');
         const anyRet  = visibleOrders.some(it => (state[it.id] || {}).status === 'returned');
-        const cls = anyRet ? 'ret' : (allDone ? 'done' : '');
+        const anyCarry = visibleOrders.some(it => { const e = state[it.id] || {}; return e.status === 'returned' && e.tomorrow; });
+        const cls = anyCarry ? 'ret carry' : (anyRet ? 'ret' : (allDone ? 'done' : ''));
+        const stBadge = anyCarry ? '<span class="d-st carry">⏭</span>' : (anyRet ? '<span class="d-st ret">↩</span>' : '');
 
         const approxCls = (isExactGps(grp.address) || matchKnownIsraeliLandmark(grp.address, sample.branch, sample.city)) ? '' : ' approx-pin';
         const icon = L.divIcon({
           className: '',
-          html: `<div class="d-pin ${cls}${approxCls}">${sample.stop}</div>`,
+          html: `<div class="d-pin ${cls}${approxCls}">${sample.stop}${stBadge}</div>`,
           iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14]
         });
 
@@ -10126,7 +10133,7 @@
     } catch (e) {}
   }
 
-  // v40.7: a shared map of ALL the points (link from the dispatcher): colored numbered pins per driver, a line per driver, driver filter
+  // v40.8: a shared map of ALL the points (link from the dispatcher): colored numbered pins per driver, a line per driver, driver filter
   function showSharedMap(route) {
     const pts = route.i.map(x => ({ dn: linkStr(x.dn, 40), cc: /^#[0-9a-fA-F]{3,8}$/.test(x.cc || '') ? x.cc : '#2563eb', cf: /^#[0-9a-fA-F]{3,8}$/.test(x.cf || '') ? x.cf : '#fff', s: linkStr(x.s, 6), la: Number(x.la), lo: Number(x.lo), a: linkStr(x.a, 120), c: linkStr(x.c, 40), k: linkStr(x.k, 60), l: linkStr(x.l, 10), o: linkStr(x.o, 40) })).filter(x => isFinite(x.la) && isFinite(x.lo));
     document.body.style.overflow = 'hidden';
@@ -10235,7 +10242,7 @@
         movedTo: linkStr(x.m, 40)
       };
     });
-    // v40.7: points the dispatcher gave to another driver: only a grey card with the address and the name
+    // v40.8: points the dispatcher gave to another driver: only a grey card with the address and the name
     MOVED_ITEMS = fromLink.filter(it => it.movedTo).map(it => ({ id: it.id, order: it.order, client: it.client, branch: it.branch, address: it.address, city: it.city, stop: 999, notes: it.notes, movedTo: it.movedTo }));
     fromLink = fromLink.filter(it => !it.movedTo);
     INITIAL_ITEMS = fromLink.map(it => { const c = Object.assign({}, it); delete c.cartonsFromLink; return c; });
