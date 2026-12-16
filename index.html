@@ -17,7 +17,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v41.2)</title>
+<title>מסלול נהג — YURO (v41.4)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -2594,7 +2594,10 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    padding: 0;
+    overflow: hidden;
   }
+  .bottom-ret-btn svg { display: block; width: 31px; height: 31px; pointer-events: none; transform: scaleY(-1); }
   .bottom-ret-btn:disabled {
     opacity: 0.32;
     cursor: not-allowed;
@@ -9905,7 +9908,7 @@
               ${podBadgeHtml}
               <span>📷 צילום</span>
             </button>
-            <button type="button" class="bottom-ret-btn" onclick="clickReturn('${it.id}')" title="הזמנה חוזרת" ${isLockedForever ? 'disabled' : ''}>↩</button>
+            <button type="button" class="bottom-ret-btn" onclick="clickReturn('${it.id}')" title="הזמנה חוזרת" ${isLockedForever ? 'disabled' : ''}><svg viewBox="0 0 24 24" width="31" height="31" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 4 9l5 5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H10"/></svg></button>
             <button type="button" class="bottom-done-btn${doneLockedCls}" onclick="toggleDone('${it.id}')">
               <span>${doneBtnLabel}</span>
             </button>
