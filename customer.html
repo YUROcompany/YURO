@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0b3a66">
-<title>מעקב משלוחים — YURO (c1.2)</title>
+<title>מעקב משלוחים — YURO (c2.0)</title>
 <style>
   @font-face { font-family: 'YuroLogo'; src: url(data:font/woff;base64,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) format('woff'); font-weight: 700; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -23,30 +23,43 @@
   .list { padding: 8px 14px 4px; display: flex; flex-direction: column; gap: 12px; }
   .card { background: #fff; border: 2px solid #cbd5e1; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 8px rgba(15,23,42,.06); }
   .card .eta { padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #eff6ff; border-bottom: 2px solid #bfdbfe; }
-  .card .eta .lbl { font-size: 14px; font-weight: 800; color: #1e40af; }
-  .card .eta .lbl { display: flex; flex-direction: column; gap: 3px; }
+  .card .eta .lbl { font-size: 14px; font-weight: 800; color: #1e40af; display: flex; flex-direction: column; gap: 3px; }
   .card .eta .win { font-size: 19px; font-weight: 900; color: #0b3a66; direction: ltr; text-align: right; line-height: 1.25; }
   .card .eta .tm { font-size: 30px; font-weight: 900; color: #0b3a66; direction: ltr; letter-spacing: .5px; }
   .card .eta .tm small { font-size: 17px; font-weight: 800; color: #475569; }
   .card.done { border-color: #86efac; }
   .card.done .eta { background: #dcfce7; border-bottom-color: #86efac; }
-  .card.done .eta .lbl { color: #166534; }
-  .card.done .eta .tm { color: #166534; }
+  .card.done .eta .lbl, .card.done .eta .tm { color: #166534; }
+  .card.ret { border-color: #fca5a5; }
+  .card.ret .eta { background: #fee2e2; border-bottom-color: #fca5a5; }
+  .card.ret .eta .lbl, .card.ret .eta .tm { color: #991b1b; }
   .card.none .eta { background: #f1f5f9; border-bottom-color: #e2e8f0; }
   .card.none .eta .lbl { color: #64748b; }
-  .card .body { padding: 12px 14px 12px; }
+  .card .body { padding: 12px 14px 12px; overflow: hidden; }
   .card .br { font-size: 21px; font-weight: 900; line-height: 1.25; word-break: break-word; }
   .card .ad { font-size: 17px; font-weight: 700; color: #334155; margin-top: 3px; word-break: break-word; }
   .card .od { font-size: 14px; font-weight: 700; color: #64748b; margin-top: 6px; }
   .card .od b { direction: ltr; unicode-bidi: embed; color: #334155; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .chip { border-radius: 10px; padding: 6px 12px; font-size: 16px; font-weight: 900; border: 1.5px solid rgba(0,0,0,.18); }
-  .chip.drv { background: #fde68a; color: #422006; }
+  .reason { clear: both; margin-top: 10px; padding: 9px 12px; background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 12px; color: #7f1d1d; font-size: 16px; font-weight: 800; line-height: 1.35; word-break: break-word; }
+  .reason small { display: block; font-size: 13px; font-weight: 800; color: #b91c1c; margin-bottom: 2px; }
+  .chips { clear: both; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { border-radius: 10px; padding: 6px 12px; font-size: 16px; font-weight: 900; border: 1.5px solid rgba(0,0,0,.18); background: #fde68a; color: #422006; }
   a.chip.tel { background: #dcfce7; color: #14532d; text-decoration: none; direction: ltr; border-color: #86efac; }
-  .chip.qty { background: #e0f2fe; color: #0c4a6e; }
+  .thumb { float: left; margin: 0 12px 6px 0; width: 86px; height: 86px; border-radius: 12px; border: 2px solid #94a3b8; background: #e2e8f0 center/cover no-repeat; position: relative; cursor: pointer; padding: 0; overflow: hidden; }
+  .thumb .cnt { position: absolute; bottom: 3px; right: 3px; background: rgba(15,23,42,.82); color: #fff; font-size: 13px; font-weight: 900; border-radius: 8px; padding: 1px 7px; }
+  .thumb .kd { position: absolute; top: 3px; left: 3px; background: rgba(255,255,255,.92); color: #0f172a; font-size: 11px; font-weight: 900; border-radius: 6px; padding: 1px 5px; }
   .note { margin: 12px 14px 0; padding: 10px 12px; background: #fff7ed; border: 1.5px solid #fed7aa; border-radius: 12px; color: #7c2d12; font-size: 14.5px; font-weight: 700; line-height: 1.4; }
   .foot { text-align: center; padding: 16px 10px 26px; color: #64748b; font-size: 14px; font-weight: 800; }
   .msg { padding: 40px 20px; text-align: center; font-size: 19px; font-weight: 800; color: #475569; }
+  /* photo viewer */
+  #lb { position: fixed; inset: 0; z-index: 9999; background: #020617; display: none; flex-direction: column; direction: rtl; touch-action: pan-y; }
+  #lb .top { display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 10px 12px; color: #fff; font-weight: 900; font-size: 17px; }
+  #lb .top button { background: rgba(255,255,255,.14); color: #fff; border: 0; border-radius: 12px; width: 46px; height: 46px; font-size: 24px; cursor: pointer; }
+  #lb .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; }
+  #lb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  #lb .nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,.16); color: #fff; border: 0; border-radius: 50%; width: 52px; height: 52px; font-size: 28px; cursor: pointer; }
+  #lb .nav.prev { right: 8px; } #lb .nav.next { left: 8px; }
+  #lb .ld { color: #cbd5e1; font-size: 18px; font-weight: 800; position: absolute; }
 </style>
 </head>
 <body>
@@ -58,12 +71,16 @@
   <div id="note" class="note" style="display:none;"></div>
   <div class="foot">YUROcompany</div>
 </div>
+<div id="lb"><div class="top"><button type="button" id="lbX" aria-label="סגור">✕</button><span id="lbTitle"></span></div>
+  <div class="stage"><span class="ld" id="lbLd">טוען…</span><img id="lbImg" alt=""><button type="button" class="nav prev" id="lbPrev">›</button><button type="button" class="nav next" id="lbNext">‹</button></div></div>
 <script>
 (function () {
   'use strict';
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var str = function (v, n) { return String(v == null ? '' : v).slice(0, n || 200).trim(); };
+  var hex = function (v, d) { return /^#[0-9a-fA-F]{3,8}$/.test(v || '') ? v : d; };
   var DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+  var SCRIPT = '', ROUTE_ID = '', LAST_SIG = '', PHOTOS = {}, THUMBS = {}, DATA = null;
 
   // ---- logo with volume (same look as every YURO picture) ----
   function drawLogo() {
@@ -106,9 +123,10 @@
     var hash = location.hash || '', packed = '';
     var ms = hash.match(/[#&]s=([A-Za-z0-9_\-]+)\.([a-f0-9]{12})/);
     if (ms) {
+      SCRIPT = 'https://script.google.com/macros/s/' + ms[1] + '/exec'; ROUTE_ID = ms[2];
       var key = 'yuro_client_route_' + ms[2];
       try {
-        var res = await fetch('https://script.google.com/macros/s/' + ms[1] + '/exec?action=route&id=' + ms[2]);
+        var res = await fetch(SCRIPT + '?action=route&id=' + ms[2] + '&_=' + Date.now(), { cache: 'no-store' });
         var j = await res.json();
         if (j && j.ok && typeof j.data === 'string' && j.data.length > 10) { packed = j.data; try { localStorage.setItem(key, packed); } catch (e) {} }
       } catch (e) {}
@@ -123,19 +141,17 @@
     return (d && d.k === 'c' && Array.isArray(d.i)) ? d : null;
   }
 
+  function hm(ts) { var d = new Date(ts); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function telHref(d) { return (d.charAt(0) === '0') ? '+972' + d.slice(1) : '+' + d; }
   function telShow(d) { d = d.replace(/^972/, '0'); return /^05\d{8}$/.test(d) ? d.slice(0, 3) + '-' + d.slice(3) : d; }
-  function hm(ts) { var d = new Date(ts); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
-  function qtyText(ct, pl) {
-    var a = [];
-    if (pl > 0) a.push(pl + (pl === 1 ? ' משטח' : ' משטחים'));
-    if (ct > 0) a.push(ct + (ct === 1 ? ' קרטון' : ' קרטונים'));
-    return a.join(' + ');
-  }
+  var RANK = { '': 0, r: 1, d: 2 };
+
   function render(d) {
+    DATA = d;
     var items = d.i.map(function (x) {
       return { o: str(x.o, 40), b: str(x.b, 80), a: str(x.a, 140), c: str(x.c, 40), e: /^\d{2}:\d{2}$/.test(x.e || '') ? x.e : '', f: /^\d{2}:\d{2}$/.test(x.f || '') ? x.f : '', w: /^\d{2}:\d{2}$/.test(x.w || '') ? x.w : '',
-        dn: str(x.dn, 40), dp: String(x.dp || '').replace(/\D/g, '').slice(0, 15), ct: Math.max(0, parseInt(x.ct, 10) || 0), pl: Math.max(0, parseInt(x.pl, 10) || 0), done: !!x.x };
+        dn: str(x.dn, 40), dp: String(x.dp || '').replace(/\D/g, '').slice(0, 15), cc: hex(x.cc, '#fde68a'), cf: hex(x.cf, '#422006'),
+        st: x.st === 'd' ? 'd' : (x.st === 'r' ? 'r' : ''), tm: /^\d{1,2}:\d{2}$/.test(x.tm || '') ? x.tm : '', rs: str(x.rs, 160) };
     });
     var dm = String(d.d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/), dateTxt = '';
     if (dm) { var dd = new Date(+dm[1], +dm[2] - 1, +dm[3]); dateTxt = 'יום ' + DAYS[dd.getDay()] + ' ' + (+dm[3]) + '.' + (+dm[2]) + '.' + dm[1].slice(2); }
@@ -143,37 +159,124 @@
     document.getElementById('cDate').textContent = dateTxt;
     document.getElementById('strip').style.display = 'block';
     var drivers = {}; items.forEach(function (it) { if (it.dn) drivers[it.dn] = 1; });
-    var nDrv = Object.keys(drivers).length, nDone = items.filter(function (i) { return i.done; }).length;
+    var nDrv = Object.keys(drivers).length, nDone = items.filter(function (i) { return i.st === 'd'; }).length, nRet = items.filter(function (i) { return i.st === 'r'; }).length;
     var pills = ['<span class="pill">📦 ' + items.length + (items.length === 1 ? ' הזמנה' : ' הזמנות') + '</span>'];
     if (nDrv) pills.push('<span class="pill">🚚 ' + nDrv + (nDrv === 1 ? ' נהג' : ' נהגים') + '</span>');
     if (nDone) pills.push('<span class="pill" style="border-color:#86efac;color:#166534;">✓ נמסרו ' + nDone + '</span>');
+    if (nRet) pills.push('<span class="pill" style="border-color:#fca5a5;color:#991b1b;">↩ חזרו למחסן ' + nRet + '</span>');
     document.getElementById('sum').innerHTML = pills.join('');
-    items.sort(function (p, q) { return (p.done - q.done) || (p.e || '99:99').localeCompare(q.e || '99:99') || p.o.localeCompare(q.o); });
+    items.sort(function (p, q) { return (RANK[p.st] - RANK[q.st]) || (p.e || '99:99').localeCompare(q.e || '99:99') || p.o.localeCompare(q.o); });
     document.getElementById('list').innerHTML = items.map(function (it) {
       var addr = it.a; if (it.c && addr.indexOf(it.c) < 0) addr += ', ' + it.c;
-      var cls = it.done ? ' done' : (it.e ? '' : ' none'), top;
-      if (it.done) top = '<span class="lbl">✓ נמסר</span><span class="tm">' + esc(it.e || '') + '</span>';
+      var cls = it.st === 'd' ? ' done' : (it.st === 'r' ? ' ret' : (it.e ? '' : ' none')), top;
+      if (it.st === 'd') top = '<span class="lbl">✓ נמסר</span><span class="tm">' + esc(it.tm || '') + '</span>';
+      else if (it.st === 'r') top = '<span class="lbl">↩ חזר למחסן</span><span class="tm">' + esc(it.tm || '') + '</span>';
       else if (it.e) {
         var win = (it.f && it.w && it.f !== it.w) ? '<span class="win">חלון הגעה: ' + esc(it.f) + ' – ' + esc(it.w) + '</span>' : '';
         top = '<span class="lbl">הגעה משוערת' + win + '</span><span class="tm">' + esc(it.e) + '</span>';
       } else top = '<span class="lbl">שעת ההגעה תעודכן</span><span class="tm"><small>—</small></span>';
-      var qt = qtyText(it.ct, it.pl);
-      return '<div class="card' + cls + '"><div class="eta">' + top + '</div><div class="body">' +
+      var ph = PHOTOS[it.o] || [];
+      var thumb = '';
+      if (ph.length) {
+        var first = ph[0];
+        thumb = '<button type="button" class="thumb" data-o="' + esc(it.o) + '" data-f="' + esc(first.f) + '"' + (THUMBS[first.f] ? ' style="background-image:url(' + THUMBS[first.f] + ')"' : '') + '>' +
+          '<span class="kd">' + esc(first.k === 'תעודה חתומה' ? 'תעודה' : (first.k || 'תמונה')) + '</span>' + (ph.length > 1 ? '<span class="cnt">' + ph.length + '</span>' : '') + '</button>';
+      }
+      return '<div class="card' + cls + '"><div class="eta">' + top + '</div><div class="body">' + thumb +
         (it.b ? '<div class="br">' + esc(it.b) + '</div>' : '') +
         '<div class="ad">' + esc(addr) + '</div>' +
         (it.o ? '<div class="od">הזמנה: <b>' + esc(it.o) + '</b></div>' : '') +
-        '<div class="chips">' + (it.dn ? '<span class="chip drv">🚚 ' + esc(it.dn) + '</span>' : '') + (it.dp ? '<a class="chip tel" href="tel:' + telHref(it.dp) + '">📞 ' + esc(telShow(it.dp)) + '</a>' : '') + (qt ? '<span class="chip qty">📦 ' + esc(qt) + '</span>' : '') + '</div></div></div>';
+        (it.st === 'r' ? '<div class="reason"><small>סיבת ההחזרה</small>' + (it.rs ? esc(it.rs) : 'לא צוינה סיבה') + '</div>' : '') +
+        '<div class="chips">' + (it.dn ? '<span class="chip" style="background:' + it.cc + ';color:' + it.cf + ';">🚚 ' + esc(it.dn) + '</span>' : '') + (it.dp ? '<a class="chip tel" href="tel:' + telHref(it.dp) + '">📞 ' + esc(telShow(it.dp)) + '</a>' : '') + '</div></div></div>';
     }).join('');
     var note = document.getElementById('note');
-    note.innerHTML = 'זמני ההגעה הם הערכה ועשויים להשתנות במהלך היום. ' + (d.t ? 'הנתונים נכונים ל-' + hm(d.t) + '.' : '');
+    note.innerHTML = 'זמני ההגעה הם הערכה ועשויים להשתנות במהלך היום. ' + (d.t ? 'עודכן ב-' + hm(d.t) + '.' : '') + (SCRIPT ? ' הדף מתעדכן אוטומטית.' : '');
     note.style.display = 'block';
     document.title = 'מעקב משלוחים — ' + str(d.n, 40);
+    loadThumbs();
   }
 
-  readData().then(function (d) {
-    if (!d || !d.i.length) { document.getElementById('list').innerHTML = '<div class="msg">הקישור אינו תקין או שפג תוקפו.<br>בקשו מ-YURO קישור חדש.</div>'; return; }
-    render(d);
-  }).catch(function () { document.getElementById('list').innerHTML = '<div class="msg">לא הצלחנו לפתוח את הקישור.<br>נסו לפתוח אותו בדפדפן (Chrome / Safari).</div>'; });
+  // ---- photos (goods / signed note) of this client's orders only ----
+  async function loadPhotoList() {
+    if (!SCRIPT || !ROUTE_ID) return;
+    try {
+      var res = await fetch(SCRIPT + '?action=cphotos&id=' + ROUTE_ID + '&_=' + Date.now(), { cache: 'no-store' });
+      var j = await res.json();
+      if (!(j && j.ok && Array.isArray(j.list))) return;
+      var m = {}; j.list.forEach(function (x) { var o = str(x.o, 40); if (!o || !x.f) return; (m[o] = m[o] || []).push({ f: String(x.f).slice(0, 80), k: str(x.k, 30) }); });
+      var sig = JSON.stringify(m), changed = sig !== JSON.stringify(PHOTOS); PHOTOS = m;
+      if (changed && DATA) render(DATA);
+    } catch (e) {}
+  }
+  var thumbBusy = {};
+  function loadThumbs() {
+    var btns = document.querySelectorAll('.thumb');
+    Array.prototype.forEach.call(btns, function (b) {
+      var f = b.getAttribute('data-f');
+      if (THUMBS[f] || thumbBusy[f]) return;
+      thumbBusy[f] = 1;
+      fetch(SCRIPT + '?action=cphoto&t=1&id=' + ROUTE_ID + '&f=' + encodeURIComponent(f)).then(function (r) { return r.json(); }).then(function (j) {
+        if (j && j.ok && j.data) {
+          THUMBS[f] = 'data:' + (j.ct || 'image/jpeg') + ';base64,' + j.data;
+          Array.prototype.forEach.call(document.querySelectorAll('.thumb[data-f="' + f + '"]'), function (x) { x.style.backgroundImage = 'url(' + THUMBS[f] + ')'; });
+        }
+      }).catch(function () {}).then(function () { thumbBusy[f] = 0; });
+    });
+  }
+  // viewer: tap a thumbnail -> full photo; swipe / arrows to move between the photos of the order
+  var LB = { list: [], i: 0, cache: {} };
+  function lbShow() {
+    var p = LB.list[LB.i]; if (!p) return;
+    var img = document.getElementById('lbImg'), ld = document.getElementById('lbLd');
+    document.getElementById('lbTitle').textContent = (p.k || 'תמונה') + '  ' + (LB.i + 1) + '/' + LB.list.length;
+    document.getElementById('lbPrev').style.display = document.getElementById('lbNext').style.display = LB.list.length > 1 ? '' : 'none';
+    img.style.display = 'none'; ld.style.display = ''; ld.textContent = 'טוען…';
+    var want = p.f;
+    var done = function (src) { if (LB.list[LB.i] && LB.list[LB.i].f === want) { img.src = src; img.style.display = ''; ld.style.display = 'none'; } };
+    if (LB.cache[p.f]) { done(LB.cache[p.f]); return; }
+    if (THUMBS[p.f]) done(THUMBS[p.f]);   // the small one at once, the full one replaces it
+    fetch(SCRIPT + '?action=cphoto&id=' + ROUTE_ID + '&f=' + encodeURIComponent(p.f)).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.ok && j.data) { LB.cache[p.f] = 'data:' + (j.ct || 'image/jpeg') + ';base64,' + j.data; done(LB.cache[p.f]); }
+      else if (!THUMBS[p.f]) ld.textContent = 'לא ניתן לטעון את התמונה';
+    }).catch(function () { if (!THUMBS[p.f]) ld.textContent = 'לא ניתן לטעון את התמונה'; });
+  }
+  function lbOpen(o, f) {
+    LB.list = PHOTOS[o] || []; LB.i = Math.max(0, LB.list.map(function (x) { return x.f; }).indexOf(f));
+    document.getElementById('lb').style.display = 'flex'; document.body.style.overflow = 'hidden'; lbShow();
+  }
+  function lbClose() { document.getElementById('lb').style.display = 'none'; document.body.style.overflow = ''; }
+  function lbMove(d) { if (LB.list.length < 2) return; LB.i = (LB.i + d + LB.list.length) % LB.list.length; lbShow(); }
+  document.getElementById('lbX').onclick = lbClose;
+  document.getElementById('lbPrev').onclick = function () { lbMove(-1); };
+  document.getElementById('lbNext').onclick = function () { lbMove(1); };
+  document.querySelector('#lb .stage').addEventListener('click', function (e) { if (e.target === this) lbClose(); });
+  document.addEventListener('keydown', function (e) { if (document.getElementById('lb').style.display !== 'flex') return; if (e.key === 'Escape') lbClose(); else if (e.key === 'ArrowLeft') lbMove(1); else if (e.key === 'ArrowRight') lbMove(-1); });
+  (function () { var sx = 0, sy = 0, lb = document.getElementById('lb');
+    lb.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    lb.addEventListener('touchend', function (e) { var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) lbMove(dx < 0 ? 1 : -1); }, { passive: true }); })();
+  document.getElementById('list').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.thumb') : null; if (b) lbOpen(b.getAttribute('data-o'), b.getAttribute('data-f'));
+  });
+
+  // ---- start + automatic refresh (a link made by the station is kept fresh for the whole day) ----
+  async function refresh(first) {
+    try {
+      var d = await readData();
+      if (!d || !d.i.length) { if (first) document.getElementById('list').innerHTML = '<div class="msg">הקישור אינו תקין או שפג תוקפו.<br>בקשו מ-YURO קישור חדש.</div>'; return; }
+      var sig = JSON.stringify(d.i);
+      if (first || sig !== LAST_SIG) { LAST_SIG = sig; render(d); }
+    } catch (e) {
+      if (first) document.getElementById('list').innerHTML = '<div class="msg">לא הצלחנו לפתוח את הקישור.<br>נסו לפתוח אותו בדפדפן (Chrome / Safari).</div>';
+    }
+  }
+  refresh(true).then(function () {
+    loadPhotoList();
+    if (SCRIPT) {
+      setInterval(function () { if (!document.hidden) refresh(false); }, 60000);
+      setInterval(function () { if (!document.hidden) loadPhotoList(); }, 120000);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) { refresh(false); loadPhotoList(); } });
+    }
+  });
 })();
 </script>
 </body>
