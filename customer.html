@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0b3a66">
-<title>מעקב משלוחים — YURO (c2.2)</title>
+<title>מעקב משלוחים — YURO (c2.4)</title>
 <style>
   @font-face { font-family: 'YuroLogo'; src: url(data:font/woff;base64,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) format('woff'); font-weight: 700; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -150,7 +150,7 @@
   function render(d) {
     DATA = d;
     var items = d.i.map(function (x) {
-      return { o: str(x.o, 40), b: str(x.b, 80), a: str(x.a, 140), c: str(x.c, 40), e: /^\d{2}:\d{2}$/.test(x.e || '') ? x.e : '', f: /^\d{2}:\d{2}$/.test(x.f || '') ? x.f : '', w: /^\d{2}:\d{2}$/.test(x.w || '') ? x.w : '',
+      return { o: str(x.o, 40), b: str(x.b, 80), a: str(x.a, 140), c: str(x.c, 40), e: /^\d{2}:\d{2}$/.test(x.e || '') ? x.e : '', f: /^\d{2}:\d{2}$/.test(x.f || '') ? x.f : '', w: /^\d{2}:\d{2}$/.test(x.w || '') ? x.w : '', p: /^\d{2}:\d{2}$/.test(x.p || '') ? x.p : '',
         cl: str(x.cl, 30), dn: str(x.dn, 40), dp: String(x.dp || '').replace(/\D/g, '').slice(0, 15), cc: hex(x.cc, '#fde68a'), cf: hex(x.cf, '#422006'),
         st: x.st === 'd' ? 'd' : (x.st === 'r' ? 'r' : ''), tm: /^\d{1,2}:\d{2}$/.test(x.tm || '') ? x.tm : '', rs: str(x.rs, 160) };
     });
@@ -166,7 +166,8 @@
     if (nDone) pills.push('<span class="pill" style="border-color:#86efac;color:#166534;">✓ נמסרו ' + nDone + '</span>');
     if (nRet) pills.push('<span class="pill" style="border-color:#fca5a5;color:#991b1b;">↩ חזרו למחסן ' + nRet + '</span>');
     document.getElementById('sum').innerHTML = pills.join('');
-    items.sort(function (p, q) { return (RANK[p.st] - RANK[q.st]) || (p.e || '99:99').localeCompare(q.e || '99:99') || p.o.localeCompare(q.o); });
+    function tkey(it) { var t = it.p || it.e || it.tm || ''; var m = /^(\d{1,2}):(\d{2})$/.exec(t); return m ? ('0' + m[1]).slice(-2) + ':' + m[2] : '99:99'; }
+    items.sort(function (p, q) { return tkey(p).localeCompare(tkey(q)) || p.o.localeCompare(q.o); });
     document.getElementById('list').innerHTML = items.map(function (it) {
       var addr = it.a; if (it.c && addr.indexOf(it.c) < 0) addr += ', ' + it.c;
       var cls = it.st === 'd' ? ' done' : (it.st === 'r' ? ' ret' : (it.e ? '' : ' none')), top;
