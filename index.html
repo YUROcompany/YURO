@@ -17,7 +17,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v41.4)</title>
+<title>מסלול נהג — YURO (v41.5)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -9710,7 +9710,7 @@
           <span class="stop-badge-btn" style="background:#f59e0b;">⇄</span>
           <div class="removed-info">
             <div class="removed-addr">${escapeHtml(it.address || '')}${it.city ? ', ' + escapeHtml(it.city) : ''}</div>
-            <div class="removed-sub" style="color:#b45309;font-weight:900;font-size:15px;">⇄ הועברה ל-${escapeHtml(it.movedTo)}${(/\(\d+\.\d+\)/.exec(it.notes || '') || [''])[0] ? ' ' + /\(\d+\.\d+\)/.exec(it.notes)[0] : ''}</div>
+            <div class="removed-sub" style="color:#b45309;font-weight:900;font-size:15px;">⇄ ל${escapeHtml(it.movedTo)}${(/\(\d+\.\d+\)/.exec(it.notes || '') || [''])[0] ? ' ' + /\(\d+\.\d+\)/.exec(it.notes)[0] : ''}</div>
             ${it.branch || it.client ? `<div class="removed-sub">${escapeHtml(it.branch || it.client)}</div>` : ''}
             <div class="removed-sub">${mv}</div>
           </div>
