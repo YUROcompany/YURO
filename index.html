@@ -17,7 +17,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v41.8)</title>
+<title>מסלול נהג — YURO (v41.9)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -3000,10 +3000,15 @@
   body.left-handed .card-kav-top .hdr-center-cluster { justify-content: flex-start; }
   .card-kav-pill { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* v41.8: three square buttons 44x44 (trash/paperclip, agents, place photo); big time in the left corner after "start route" */
-  .card-kav-top .corner-phase-btn, .card-kav-top .agents-btn, .card-kav-top .place-photo-btn { width: 44px !important; min-width: 44px !important; height: 44px !important; border-radius: 10px !important; padding: 0 !important; }
+  .card-kav-top .corner-phase-btn, .card-kav-top .agents-btn { width: 44px !important; min-width: 44px !important; height: 44px !important; border-radius: 10px !important; padding: 0 !important; }
   .card-kav-top .agents-btn { font-size: 11px !important; }
-  .card-kav-top .place-photo-btn { font-size: 22px; }
-  .card-kav-top .place-photo-btn .pcnt { bottom: 1px; left: 1px; }
+  .ergo-nav-btns .waze-square-btn { width: 46px; min-width: 46px; height: 48px; }
+  .ergo-nav-btns .waze-sq-label { font-size: 11px; }
+  .ergo-nav-btns .place-photo-btn { width: 46px; min-width: 46px; height: 48px; border-radius: 12px; padding: 0; flex-direction: column; gap: 1px; border: 1.5px solid #64748b; background: #fff; overflow: hidden; }
+  .ergo-nav-btns .place-photo-btn .pi { font-size: 20px; line-height: 20px; }
+  .ergo-nav-btns .place-photo-btn .pl { font-size: 10.5px; line-height: 11px; font-weight: 900; color: #334155; }
+  .ergo-nav-btns .place-photo-btn img { border-radius: 10px; }
+  .ergo-nav-btns .place-photo-btn .pcnt { bottom: 2px; left: 2px; }
   .card-kav-top .card-kav-pill, .card-kav-top .eta-top { height: 24px; display: inline-flex; align-items: center; box-sizing: border-box; }
   .card-kav-top.route-on .hdr-center-cluster { justify-content: space-between; }
   .card-kav-top.route-on .eta-top { order: 2; margin-inline-start: 0; padding: 0 8px; border-radius: 999px; justify-content: center; }
@@ -9906,7 +9911,6 @@
           <div class="hdr-right-cluster">
             ${cornerPhaseHtml}
             ${agentsButtonHtml(groupItems, it.id)}
-            ${placePhotoBtnHtml(it)}
           </div>
           <div class="hdr-center-cluster">
             <span class="card-kav-pill" onclick="promptEditDriverName('${it.id}')" title="נהג וקו (לחץ לעריכת שם הנהג)" style="cursor:pointer;">${escapeHtml(drvName)} - קו ${escapeHtml(it.line || '1')}</span>
@@ -9933,6 +9937,7 @@
             <div class="ergo-nav-btns">
               ${wazeBtnHtml(it, encWazeAddr)}
               ${placeSaveBtnHtml(it)}
+              ${placePhotoBtnHtml(it)}
             </div>
           </div>
 
@@ -10066,8 +10071,8 @@
     const p = placeInfoFor(it), n = (p && p.n) || 0;
     const th = PLACE.thumbs[it.pk];
     if (n && th) return `<button type="button" class="place-photo-btn" onclick="placeViewOpen('${it.id}')" title="תמונות של המקום"><img src="${th}" alt=""><span class="pcnt">${n}</span></button>`;
-    if (n) return `<button type="button" class="place-photo-btn" onclick="placeViewOpen('${it.id}')">📷<span class="pcnt">${n}</span></button>`;
-    return `<button type="button" class="place-photo-btn" onclick="placeShoot('${it.id}')" title="צלם את המקום">📷</button>`;
+    if (n) return `<button type="button" class="place-photo-btn" onclick="placeViewOpen('${it.id}')"><span class="pi">📷</span><span class="pl">צלם</span><span class="pcnt">${n}</span></button>`;
+    return `<button type="button" class="place-photo-btn" onclick="placeShoot('${it.id}')" title="צלם את המקום"><span class="pi">📷</span><span class="pl">צלם</span></button>`;
   }
   function placeSaveAsk(id) {
     const it = placeItem(id); if (!it) return;
