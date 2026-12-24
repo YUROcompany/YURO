@@ -17,7 +17,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v41.5)</title>
+<title>מסלול נהג — YURO (v41.6)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -2990,6 +2990,40 @@
   /* v40.2: estimated arrival time next to the driver/line pill (the transfer button disappears after the route starts) */
   .card-kav-top .hdr-center-cluster { gap: 6px; }
   .card-kav-pill { padding: 2px 8px !important; font-size: 15px !important; white-space: nowrap; }
+
+  /* v41.6: place buttons (📍 save place, 📷 photo of the place), ETA plate under the stop number, green Waze frame */
+  .place-photo-btn { position: relative; height: 30px; min-width: 38px; padding: 0 6px; border-radius: 8px; border: 1.5px solid #94a3b8; background: #fff; font-size: 16px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; gap: 2px; cursor: pointer; flex-shrink: 0; overflow: hidden; }
+  .place-photo-btn img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; border-radius: 6px; }
+  .place-photo-btn .pcnt { position: absolute; bottom: -1px; left: -1px; background: #16a34a; color: #fff; border-radius: 6px; font-size: 11px; line-height: 13px; min-width: 14px; padding: 0 3px; text-align: center; z-index: 2; }
+  .card-kav-top { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .card-kav-top .hdr-center-cluster { max-width: 100%; justify-self: stretch; justify-content: flex-end; min-width: 0; }
+  body.left-handed .card-kav-top .hdr-center-cluster { justify-content: flex-start; }
+  .card-kav-pill { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .place-save-btn { width: 46px; height: 48px; border-radius: 12px; border: 1.5px solid #15803d; background: linear-gradient(180deg, #4ade80, #16a34a); color: #052e16; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; flex-shrink: 0; padding: 0; font-family: inherit; }
+  .place-save-btn .pi { font-size: 20px; line-height: 20px; }
+  .place-save-btn .pl { font-size: 10.5px; line-height: 11px; }
+  .place-save-btn.done { background: #e2e8f0; border-color: #94a3b8; color: #475569; }
+  .place-save-btn.wait { background: #fef3c7; border-color: #f59e0b; color: #78350f; }
+  .waze-square-btn.waze-ok { border: 4px solid #22c55e; box-shadow: 0 0 0 2px #bbf7d0, 0 0 12px rgba(34, 197, 94, .75); }
+  body.left-handed .ergo-nav-btns { flex-direction: row-reverse; }
+  .stop-col { display: flex; flex-direction: column; align-items: center; gap: 1px; flex-shrink: 0; }
+  .stop-col .stop-badge-btn { min-width: 32px; height: 32px; font-size: 15px; padding: 0 4px; }
+  .eta-plate { background: #dcfce7; border: 1.5px solid #16a34a; color: #14532d; border-radius: 6px; font-size: 11.5px; line-height: 13px; font-weight: 900; padding: 0 3px; white-space: nowrap; direction: ltr; }
+  .eta-plate.live { background: #fff7d6; border-color: #e0b100; color: #5a4300; }
+  .stop-card.done .eta-plate, .stop-card.returned .eta-plate { opacity: .45; }
+  #placeOv, #placeViewer { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; direction: rtl; }
+  #placeOv { background: rgba(0,0,0,.55); }
+  #placeOv .pbox { background: #fff; border-radius: 16px; padding: 18px; width: min(88vw, 340px); text-align: center; font-size: 18px; font-weight: 800; }
+  #placeOv .pbox .prow { display: flex; gap: 10px; margin-top: 16px; }
+  #placeOv .pbox button { flex: 1; height: 50px; border-radius: 12px; border: 2px solid #94a3b8; background: #f1f5f9; font-size: 18px; font-weight: 900; font-family: inherit; }
+  #placeOv .pbox button.go { background: #16a34a; border-color: #15803d; color: #fff; }
+  #placeViewer { background: #000; flex-direction: column; }
+  #placeViewer img.big { max-width: 100vw; max-height: 86vh; object-fit: contain; touch-action: pan-y; }
+  #placeViewer .pclose { position: absolute; top: 12px; right: 12px; width: 54px; height: 54px; border-radius: 50%; background: #fff; color: #111; font-size: 30px; font-weight: 900; border: 0; z-index: 2; }
+  #placeViewer .pnav { position: absolute; top: 50%; transform: translateY(-50%); width: 46px; height: 64px; background: rgba(255,255,255,.28); color: #fff; font-size: 30px; border: 0; border-radius: 12px; }
+  #placeViewer .pdots { position: absolute; bottom: 90px; color: #fff; font-weight: 900; font-size: 18px; }
+  #placeViewer .padd { position: absolute; bottom: 18px; height: 52px; padding: 0 22px; border-radius: 14px; border: 0; background: #16a34a; color: #fff; font-size: 18px; font-weight: 900; font-family: inherit; }
+  .place-toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: #111c; color: #fff; padding: 10px 16px; border-radius: 12px; z-index: 100001; font-weight: 800; font-size: 16px; max-width: 90vw; text-align: center; }
   .eta-pill { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.05; background: #fff7d6; border: 1.5px solid #e0b100; color: #5a4300; border-radius: 10px; padding: 1px 7px; direction: ltr; white-space: nowrap; }
   .eta-pill b { font-size: 16px; font-weight: 900; }
   .eta-pill small { font-size: 10.5px; font-weight: 800; color: #8a6a00; }
@@ -9778,7 +9812,7 @@
                <button type="button" class="mv-btn" onclick="moveStop('${it.id}', 1)">▼</button>
              </div>
            </div>`
-        : `<span class="stop-badge-btn" title="עצירה ${it.stop}">${it.stop}</span>`;
+        : `<span class="stop-col"><span class="stop-badge-btn" title="עצירה ${it.stop}">${it.stop}</span>${etaPlateHtml(it)}</span>`;
 
       // שם סניף / לקוח under address text
       const rawSnif = String(it.branch || '').trim();
@@ -9860,10 +9894,10 @@
           <div class="hdr-right-cluster">
             ${cornerPhaseHtml}
             ${agentsButtonHtml(groupItems, it.id)}
+            ${placePhotoBtnHtml(it)}
           </div>
           <div class="hdr-center-cluster">
             <span class="card-kav-pill" onclick="promptEditDriverName('${it.id}')" title="נהג וקו (לחץ לעריכת שם הנהג)" style="cursor:pointer;">${escapeHtml(drvName)} - קו ${escapeHtml(it.line || '1')}</span>
-            ${(() => { const L = LIVE_ETA[it.id]; if (L && L.actual) return `<span class="eta-pill" style="background:#dcfce7;border-color:#16a34a;color:#166534;opacity:1;" title="שעת ההגעה בפועל"><b>✓ ${escapeHtml(L.eta)}</b><small>בפועל</small></span>`; if (L && L.live) return `<span class="eta-pill" title="זמן הגעה מעודכן לפי השעה האמיתית של הנקודה האחרונה"><b>${escapeHtml(L.eta)}</b>${L.etaTo ? `<small>🔄 ${escapeHtml(L.eta)}–${escapeHtml(L.etaTo)}</small>` : '<small>🔄</small>'}</span>`; return it.eta ? `<span class="eta-pill" title="זמן הגעה משוער ללקוח"><b>${escapeHtml(it.eta)}</b>${it.etaTo ? `<small>${escapeHtml(it.eta)}–${escapeHtml(it.etaTo)}</small>` : ''}</span>` : ''; })()}
           </div>
           <div class="hdr-left-cluster">
             ${routeStarted ? '' : `<button type="button" class="transfer-drv-btn" onclick="openTransferDriverModal('${it.id}')" title="העבר הזמנה לנהג אחר">⇄</button>`}
@@ -9884,10 +9918,8 @@
               </div>
             </div>
             <div class="ergo-nav-btns">
-              <a class="waze-square-btn" href="waze://?q=${encWazeAddr}&navigate=yes" onclick="return openWaze(event, '${encWazeAddr}')" title="ניווט ב-Waze">
-                <span class="waze-sq-icon">🚗</span>
-                <span class="waze-sq-label">Waze</span>
-              </a>
+              ${wazeBtnHtml(it, encWazeAddr)}
+              ${placeSaveBtnHtml(it)}
             </div>
           </div>
 
@@ -9980,6 +10012,157 @@
 
     renderDaromMap();
   }
+
+
+  // ===================== v41.6: PLACES (save place by GPS with the dispatcher's approval, photos of the place) =====================
+  var PLACE = { info: {}, thumbs: {}, pending: {} };
+  try { PLACE.pending = JSON.parse(localStorage.getItem('yuro_place_pending_v1') || '{}') || {}; } catch (e) {}
+  function pToast(t) { const d = document.createElement('div'); d.className = 'place-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2800); }
+  function placeItem(id) { return (typeof items !== 'undefined' ? items : []).find(x => x.id === id) || null; }
+  function placeInfoFor(it) { return (it && it.pk && PLACE.info[it.pk]) || null; }
+  function placeApproved(it) { const p = placeInfoFor(it); return !!((p && p.ok) || (it && it.pok)); }
+  function placeCoords(it) { const p = placeInfoFor(it); if (p && p.ok && isFinite(p.lat)) return [p.lat, p.lng]; if (it && it.pok && it.pg) return it.pg; return null; }
+  function placeSaveBtnHtml(it) {
+    if (!it.pk || !photoUploadOn()) return '';
+    if (placeApproved(it)) return `<button type="button" class="place-save-btn done" disabled><span class="pi">✓</span><span class="pl">נשמר</span></button>`;
+    if (PLACE.pending[it.pk]) return `<button type="button" class="place-save-btn wait" onclick="placeSaveAsk('${it.id}')"><span class="pi">⏳</span><span class="pl">ממתין</span></button>`;
+    return `<button type="button" class="place-save-btn" onclick="placeSaveAsk('${it.id}')" title="שמור את המיקום שלי כמקום של הלקוח"><span class="pi">📍</span><span class="pl">מיקום</span></button>`;
+  }
+  function wazeBtnHtml(it, encWazeAddr) {
+    const c = placeApproved(it) ? placeCoords(it) : null;
+    if (c) return `<a class="waze-square-btn waze-ok" href="waze://?ll=${c[0]},${c[1]}&navigate=yes" onclick="return openWazeLL(event, ${c[0]}, ${c[1]})" title="ניווט ב-Waze לפי המקום השמור"><span class="waze-sq-icon">🚗</span><span class="waze-sq-label">Waze</span></a>`;
+    return `<a class="waze-square-btn" href="waze://?q=${encWazeAddr}&navigate=yes" onclick="return openWaze(event, '${encWazeAddr}')" title="ניווט ב-Waze"><span class="waze-sq-icon">🚗</span><span class="waze-sq-label">Waze</span></a>`;
+  }
+  function openWazeLL(ev, lat, lng) {
+    const appUri = 'waze://?ll=' + lat + ',' + lng + '&navigate=yes', webUri = 'https://waze.com/ul?ll=' + lat + ',' + lng + '&navigate=yes';
+    const ua = navigator.userAgent || '';
+    ev.preventDefault();
+    if (!/iPhone|iPad|iPod|Android/i.test(ua)) { window.open(webUri, '_blank'); return false; }
+    const start = Date.now(); window.location.href = appUri;
+    setTimeout(() => { if (!document.hidden && (Date.now() - start) < 2200) window.location.href = webUri; }, 1500);
+    return false;
+  }
+  function etaPlateHtml(it) {
+    const L = LIVE_ETA[it.id];
+    if (L && L.actual) return `<span class="eta-plate" title="שעת ההגעה בפועל">✓${escapeHtml(L.eta)}</span>`;
+    if (L && L.live) return `<span class="eta-plate live" title="זמן הגעה מעודכן">${escapeHtml(L.eta)}</span>`;
+    return it.eta ? `<span class="eta-plate live" title="זמן הגעה משוער ללקוח">${escapeHtml(it.eta)}</span>` : '';
+  }
+  function placePhotoBtnHtml(it) {
+    if (!it.pk || !photoUploadOn()) return '';
+    const p = placeInfoFor(it), n = (p && p.n) || 0;
+    const th = PLACE.thumbs[it.pk];
+    if (n && th) return `<button type="button" class="place-photo-btn" onclick="placeViewOpen('${it.id}')" title="תמונות של המקום"><img src="${th}" alt=""><span class="pcnt">${n}</span></button>`;
+    if (n) return `<button type="button" class="place-photo-btn" onclick="placeViewOpen('${it.id}')">📷<span class="pcnt">${n}</span></button>`;
+    return `<button type="button" class="place-photo-btn" onclick="placeShoot('${it.id}')" title="צלם את המקום">📷</button>`;
+  }
+  function placeSaveAsk(id) {
+    const it = placeItem(id); if (!it) return;
+    if (PLACE.pending[it.pk]) { pToast('הבקשה כבר נשלחה לסדרן — ממתין לאישור'); return; }
+    const ov = document.createElement('div'); ov.id = 'placeOv';
+    ov.innerHTML = `<div class="pbox">בטוח שאתה רוצה לשמור את המקום הזה?<div class="prow"><button type="button" class="go" id="placeYes">אישור</button><button type="button" id="placeNo">ביטול</button></div></div>`;
+    document.body.appendChild(ov);
+    ov.querySelector('#placeNo').onclick = () => ov.remove();
+    ov.querySelector('#placeYes').onclick = () => { ov.remove(); placeSaveGo(it); };
+  }
+  function placeSaveGo(it) {
+    if (!navigator.geolocation) { pToast('אין GPS במכשיר'); return; }
+    pToast('מחפש מיקום…');
+    navigator.geolocation.getCurrentPosition(async pos => {
+      const body = JSON.stringify({ tk: PHOTO_UPLOAD.tk, type: 'place_req', pk: it.pk, address: it.address, client: it.client, driver: currentDriverName || '', date: PHOTO_UPLOAD.date || '', lat: Math.round(pos.coords.latitude * 1e6) / 1e6, lng: Math.round(pos.coords.longitude * 1e6) / 1e6, acc: Math.round(pos.coords.accuracy || 0) });
+      try {
+        const res = await fetch(PHOTO_UPLOAD.url, { method: 'POST', body }); const j = await res.json();
+        if (j && j.ok) { PLACE.pending[it.pk] = Date.now(); try { localStorage.setItem('yuro_place_pending_v1', JSON.stringify(PLACE.pending)); } catch (e) {} pToast('✓ נשלח לסדרן לאישור'); renderAll(); }
+        else pToast('לא נשלח — נסה שוב');
+      } catch (e) { pToast('אין חיבור — נסה שוב'); }
+    }, () => pToast('לא הצלחתי לקבל מיקום — אשר הרשאת מיקום'), { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  }
+  // photos
+  function placeResize(file, maxSide, q) {
+    return new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, maxSide / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', q).split(',')[1]); }; im.onerror = rej; im.src = fr.result; };
+      fr.onerror = rej; fr.readAsDataURL(file);
+    });
+  }
+  function placeShoot(id) {
+    const it = placeItem(id); if (!it) return;
+    let inp = document.getElementById('placeCamInp');
+    if (!inp) { inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment'); inp.id = 'placeCamInp'; inp.style.display = 'none'; document.body.appendChild(inp); }
+    inp.onchange = async () => {
+      const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+      pToast('שולח תמונה…');
+      try {
+        const data = await placeResize(f, 1280, 0.7), th = await placeResize(f, 200, 0.6);
+        const res = await fetch(PHOTO_UPLOAD.url, { method: 'POST', body: JSON.stringify({ tk: PHOTO_UPLOAD.tk, type: 'place_photo', pk: it.pk, data, th }) });
+        const j = await res.json();
+        if (j && j.ok) {
+          const p = PLACE.info[it.pk] || (PLACE.info[it.pk] = {}); p.n = j.n; if (j.n === 1 || !PLACE.thumbs[it.pk]) PLACE.thumbs[it.pk] = 'data:image/jpeg;base64,' + th;
+          renderAll(); placeMore(id, j.n);
+        } else pToast(j && j.error === 'max' ? 'יש כבר 5 תמונות' : 'לא נשלח — נסה שוב');
+      } catch (e) { pToast('אין חיבור — נסה שוב'); }
+    };
+    inp.click();
+  }
+  function placeMore(id, n) {
+    if (n >= 5) { pToast('נשמרו 5 תמונות'); return; }
+    const ov = document.createElement('div'); ov.id = 'placeOv';
+    ov.innerHTML = `<div class="pbox">✓ תמונה ${n} נשמרה<div class="prow"><button type="button" class="go" id="placeMoreY">📷 עוד תמונה</button><button type="button" id="placeMoreN">סיום</button></div></div>`;
+    document.body.appendChild(ov);
+    ov.querySelector('#placeMoreN').onclick = () => ov.remove();
+    ov.querySelector('#placeMoreY').onclick = () => { ov.remove(); placeShoot(id); };
+  }
+  // viewer
+  var PV = { it: null, i: 1, n: 0, cache: {} };
+  async function placeFetch(pk, i, thumb) {
+    const u = PHOTO_UPLOAD.url + (PHOTO_UPLOAD.url.includes('?') ? '&' : '?') + 'tk=' + encodeURIComponent(PHOTO_UPLOAD.tk) + '&action=placephoto&pk=' + encodeURIComponent(pk) + '&i=' + i + (thumb ? '&t=1' : '');
+    const j = await (await fetch(u)).json();
+    return (j && j.ok) ? 'data:' + (j.ct || 'image/jpeg') + ';base64,' + j.data : null;
+  }
+  async function placeViewOpen(id) {
+    const it = placeItem(id); if (!it) return;
+    const p = placeInfoFor(it); PV = { it, i: 1, n: (p && p.n) || 1, cache: {} };
+    const v = document.createElement('div'); v.id = 'placeViewer';
+    v.innerHTML = `<button type="button" class="pclose" onclick="placeViewClose()">✕</button><button type="button" class="pnav" style="right:8px;" onclick="placeViewGo(-1)">›</button><button type="button" class="pnav" style="left:8px;" onclick="placeViewGo(1)">‹</button><img class="big" id="pvImg" alt=""><div class="pdots" id="pvDots"></div><button type="button" class="padd" onclick="placeViewClose(); placeShoot('${it.id}')">📷 הוסף תמונה</button>`;
+    document.body.appendChild(v);
+    let sx = null; v.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+    v.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) placeViewGo(dx < 0 ? 1 : -1); });
+    try { history.pushState({ pv: 1 }, ''); } catch (e) {}
+    placeViewShow();
+  }
+  async function placeViewShow() {
+    const img = document.getElementById('pvImg'), d = document.getElementById('pvDots'); if (!img) return;
+    d.textContent = PV.i + ' / ' + PV.n; img.removeAttribute('src');
+    const k = PV.i; let src = PV.cache[k];
+    if (!src) { try { src = await placeFetch(PV.it.pk, k, false); } catch (e) {} if (src) PV.cache[k] = src; }
+    if (PV.i === k && src) img.src = src; else if (PV.i === k) d.textContent += ' — לא נטען';
+  }
+  function placeViewGo(dir) { if (PV.n < 2) return; PV.i = ((PV.i - 1 + dir + PV.n) % PV.n) + 1; placeViewShow(); }
+  function placeViewClose() { const v = document.getElementById('placeViewer'); if (v) v.remove(); }
+  window.addEventListener('popstate', () => placeViewClose());
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') placeViewClose(); });
+  // learn what the station approved + photo counts
+  var placeInfoBusy = false;
+  async function placeInfoPoll() {
+    if (placeInfoBusy || !photoUploadOn() || navigator.onLine === false) return;
+    const pks = [...new Set((typeof items !== 'undefined' ? items : []).map(x => x.pk).filter(Boolean))];
+    if (!pks.length) return;
+    placeInfoBusy = true;
+    try {
+      const before = JSON.stringify(PLACE.info) + Object.keys(PLACE.thumbs).length;
+      for (let k = 0; k < pks.length; k += 40) {
+        const u = PHOTO_UPLOAD.url + (PHOTO_UPLOAD.url.includes('?') ? '&' : '?') + 'tk=' + encodeURIComponent(PHOTO_UPLOAD.tk) + '&action=placeinfo&pks=' + pks.slice(k, k + 40).join(',');
+        const j = await (await fetch(u)).json();
+        if (j && j.ok && j.places) Object.keys(j.places).forEach(pk => { PLACE.info[pk] = j.places[pk]; if (j.places[pk].ok && PLACE.pending[pk]) { delete PLACE.pending[pk]; try { localStorage.setItem('yuro_place_pending_v1', JSON.stringify(PLACE.pending)); } catch (e) {} } });
+      }
+      for (const pk of pks) { const p = PLACE.info[pk]; if (p && p.n && !PLACE.thumbs[pk]) { try { const t = await placeFetch(pk, 1, true); if (t) PLACE.thumbs[pk] = t; } catch (e) {} } }
+      if (before !== JSON.stringify(PLACE.info) + Object.keys(PLACE.thumbs).length && !document.getElementById('placeViewer') && !document.getElementById('placeOv')) renderAll();
+    } catch (e) {}
+    placeInfoBusy = false;
+  }
+  setInterval(() => { if (!document.hidden) placeInfoPoll(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) placeInfoPoll(); });
+  setTimeout(placeInfoPoll, 2500);
 
   function openWaze(ev, encodedQuery) {
     const appUri = 'waze://?q=' + encodedQuery + '&navigate=yes';
@@ -10251,7 +10434,10 @@
         eta: /^\d{2}:\d{2}$/.test(String(x.e || '')) ? String(x.e) : '',
         etaTo: /^\d{2}:\d{2}$/.test(String(x.w || '')) ? String(x.w) : '',
         cartonsFromLink: Math.max(0, parseInt(x.ct, 10) || 0),
-        movedTo: linkStr(x.m, 40)
+        movedTo: linkStr(x.m, 40),
+        pk: linkStr(x.pk, 24).replace(/[^\w]/g, ''),
+        pok: x.ok ? 1 : 0,
+        pg: (Array.isArray(x.g) && x.g.length === 2 && isFinite(x.g[0]) && isFinite(x.g[1])) ? [Number(x.g[0]), Number(x.g[1])] : null
       };
     });
     // v40.8: points the dispatcher gave to another driver: only a grey card with the address and the name
