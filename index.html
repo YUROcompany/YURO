@@ -17,7 +17,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v42.1)</title>
+<title>מסלול נהג — YURO (v42.2)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -10195,7 +10195,24 @@
         if (j && j.ok && j.places) Object.keys(j.places).forEach(pk => { PLACE.info[pk] = j.places[pk]; if (j.places[pk].ok && PLACE.pending[pk]) { delete PLACE.pending[pk]; try { localStorage.setItem('yuro_place_pending_v1', JSON.stringify(PLACE.pending)); } catch (e) {} } });
       }
       for (const pk of pks) { const p = PLACE.info[pk]; if (p && p.n && !PLACE.thumbs[pk]) { try { const t = await placeFetch(pk, 1, true); if (t) PLACE.thumbs[pk] = t; } catch (e) {} } }
-      if (before !== JSON.stringify(PLACE.info) + Object.keys(PLACE.thumbs).length && !document.getElementById('placeViewer') && !document.getElementById('placeOv')) renderAll();
+      // v42.2: a pending request stays "waiting" until the dispatcher decides. If it is no longer in the station's queue and the place is
+      // not approved, the dispatcher rejected it -> the button turns green again (the driver can ask again).
+      let rejected = false;
+      if (Object.keys(PLACE.pending).length) {
+        try {
+          const ru = PHOTO_UPLOAD.url + (PHOTO_UPLOAD.url.includes('?') ? '&' : '?') + 'tk=' + encodeURIComponent(PHOTO_UPLOAD.tk) + '&action=place_reqs';
+          const rj = await (await fetch(ru)).json();
+          if (rj && rj.ok && Array.isArray(rj.reqs) && rj.reqs.length < 60) {
+            const queued = new Set(rj.reqs.map(q => q.pk));
+            Object.keys(PLACE.pending).forEach(pk => {
+              const ok = PLACE.info[pk] && PLACE.info[pk].ok;
+              if (ok || !queued.has(pk)) { delete PLACE.pending[pk]; rejected = rejected || !ok; }
+            });
+            try { localStorage.setItem('yuro_place_pending_v1', JSON.stringify(PLACE.pending)); } catch (e) {}
+          }
+        } catch (e) {}
+      }
+      if ((rejected || before !== JSON.stringify(PLACE.info) + Object.keys(PLACE.thumbs).length) && !document.getElementById('placeViewer') && !document.getElementById('placeOv')) renderAll();
     } catch (e) {}
     placeInfoBusy = false;
   }
