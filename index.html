@@ -17,7 +17,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v41.6)</title>
+<title>מסלול נהג — YURO (v41.7)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -2992,7 +2992,7 @@
   .card-kav-pill { padding: 2px 8px !important; font-size: 15px !important; white-space: nowrap; }
 
   /* v41.6: place buttons (📍 save place, 📷 photo of the place), ETA plate under the stop number, green Waze frame */
-  .place-photo-btn { position: relative; height: 30px; min-width: 38px; padding: 0 6px; border-radius: 8px; border: 1.5px solid #94a3b8; background: #fff; font-size: 16px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; gap: 2px; cursor: pointer; flex-shrink: 0; overflow: hidden; }
+  .place-photo-btn { position: relative; height: 30px; min-width: 52px; width: 52px; padding: 0; border-radius: 8px; border: 1.5px solid #94a3b8; background: #fff; font-size: 16px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; gap: 2px; cursor: pointer; flex-shrink: 0; overflow: hidden; }
   .place-photo-btn img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; border-radius: 6px; }
   .place-photo-btn .pcnt { position: absolute; bottom: -1px; left: -1px; background: #16a34a; color: #fff; border-radius: 6px; font-size: 11px; line-height: 13px; min-width: 14px; padding: 0 3px; text-align: center; z-index: 2; }
   .card-kav-top { grid-template-columns: auto minmax(0, 1fr) auto; }
@@ -3007,7 +3007,9 @@
   .waze-square-btn.waze-ok { border: 4px solid #22c55e; box-shadow: 0 0 0 2px #bbf7d0, 0 0 12px rgba(34, 197, 94, .75); }
   body.left-handed .ergo-nav-btns { flex-direction: row-reverse; }
   .stop-col { display: flex; flex-direction: column; align-items: center; gap: 1px; flex-shrink: 0; }
-  .stop-col .stop-badge-btn { min-width: 32px; height: 32px; font-size: 15px; padding: 0 4px; }
+  .card-kav-top .eta-top { flex: none; margin-inline-start: 4px; padding: 1px 4px; }
+  .card-kav-top .eta-top b { font-size: 14px; }
+  .card-kav-top { gap: 4px; }
   .eta-plate { background: #dcfce7; border: 1.5px solid #16a34a; color: #14532d; border-radius: 6px; font-size: 11.5px; line-height: 13px; font-weight: 900; padding: 0 3px; white-space: nowrap; direction: ltr; }
   .eta-plate.live { background: #fff7d6; border-color: #e0b100; color: #5a4300; }
   .stop-card.done .eta-plate, .stop-card.returned .eta-plate { opacity: .45; }
@@ -9812,7 +9814,7 @@
                <button type="button" class="mv-btn" onclick="moveStop('${it.id}', 1)">▼</button>
              </div>
            </div>`
-        : `<span class="stop-col"><span class="stop-badge-btn" title="עצירה ${it.stop}">${it.stop}</span>${etaPlateHtml(it)}</span>`;
+        : `<span class="stop-badge-btn" title="עצירה ${it.stop}">${it.stop}</span>`;
 
       // שם סניף / לקוח under address text
       const rawSnif = String(it.branch || '').trim();
@@ -9898,6 +9900,7 @@
           </div>
           <div class="hdr-center-cluster">
             <span class="card-kav-pill" onclick="promptEditDriverName('${it.id}')" title="נהג וקו (לחץ לעריכת שם הנהג)" style="cursor:pointer;">${escapeHtml(drvName)} - קו ${escapeHtml(it.line || '1')}</span>
+            ${etaPillHtml(it)}
           </div>
           <div class="hdr-left-cluster">
             ${routeStarted ? '' : `<button type="button" class="transfer-drv-btn" onclick="openTransferDriverModal('${it.id}')" title="העבר הזמנה לנהג אחר">⇄</button>`}
@@ -10042,11 +10045,11 @@
     setTimeout(() => { if (!document.hidden && (Date.now() - start) < 2200) window.location.href = webUri; }, 1500);
     return false;
   }
-  function etaPlateHtml(it) {
+  function etaPillHtml(it) {   // v41.7: arrival time is back in the top bar, left of the driver name
     const L = LIVE_ETA[it.id];
-    if (L && L.actual) return `<span class="eta-plate" title="שעת ההגעה בפועל">✓${escapeHtml(L.eta)}</span>`;
-    if (L && L.live) return `<span class="eta-plate live" title="זמן הגעה מעודכן">${escapeHtml(L.eta)}</span>`;
-    return it.eta ? `<span class="eta-plate live" title="זמן הגעה משוער ללקוח">${escapeHtml(it.eta)}</span>` : '';
+    if (L && L.actual) return `<span class="eta-pill eta-top" style="background:#dcfce7;border-color:#16a34a;color:#166534;opacity:1;" title="שעת ההגעה בפועל"><b>✓${escapeHtml(L.eta)}</b></span>`;
+    if (L && L.live) return `<span class="eta-pill eta-top" title="זמן הגעה מעודכן"><b>${escapeHtml(L.eta)}</b></span>`;
+    return it.eta ? `<span class="eta-pill eta-top" title="זמן הגעה משוער ללקוח"><b>${escapeHtml(it.eta)}</b></span>` : '';
   }
   function placePhotoBtnHtml(it) {
     if (!it.pk || !photoUploadOn()) return '';
