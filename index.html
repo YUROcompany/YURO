@@ -17,7 +17,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v41.7)</title>
+<title>מסלול נהג — YURO (v41.8)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -2999,6 +2999,16 @@
   .card-kav-top .hdr-center-cluster { max-width: 100%; justify-self: stretch; justify-content: flex-end; min-width: 0; }
   body.left-handed .card-kav-top .hdr-center-cluster { justify-content: flex-start; }
   .card-kav-pill { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* v41.8: three square buttons 44x44 (trash/paperclip, agents, place photo); big time in the left corner after "start route" */
+  .card-kav-top .corner-phase-btn, .card-kav-top .agents-btn, .card-kav-top .place-photo-btn { width: 44px !important; min-width: 44px !important; height: 44px !important; border-radius: 10px !important; padding: 0 !important; }
+  .card-kav-top .agents-btn { font-size: 11px !important; }
+  .card-kav-top .place-photo-btn { font-size: 22px; }
+  .card-kav-top .place-photo-btn .pcnt { bottom: 1px; left: 1px; }
+  .card-kav-top .card-kav-pill, .card-kav-top .eta-top { height: 24px; display: inline-flex; align-items: center; box-sizing: border-box; }
+  .card-kav-top.route-on .hdr-center-cluster { justify-content: space-between; }
+  .card-kav-top.route-on .eta-top { order: 2; margin-inline-start: 0; padding: 0 8px; border-radius: 999px; justify-content: center; }
+  .card-kav-top.route-on .eta-top b { font-size: 17px; line-height: 1; }
+  body.left-handed .card-kav-top.route-on .hdr-center-cluster { justify-content: space-between; }
   .place-save-btn { width: 46px; height: 48px; border-radius: 12px; border: 1.5px solid #15803d; background: linear-gradient(180deg, #4ade80, #16a34a); color: #052e16; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; flex-shrink: 0; padding: 0; font-family: inherit; }
   .place-save-btn .pi { font-size: 20px; line-height: 20px; }
   .place-save-btn .pl { font-size: 10.5px; line-height: 11px; }
@@ -9892,7 +9902,7 @@
 
       cardsHtml.push(`<div class="stop-card ${cls}" id="card_${it.id}">
         ${pinnedBannerHtml}
-        <div class="card-kav-top">
+        <div class="card-kav-top${routeStarted ? ' route-on' : ''}">
           <div class="hdr-right-cluster">
             ${cornerPhaseHtml}
             ${agentsButtonHtml(groupItems, it.id)}
