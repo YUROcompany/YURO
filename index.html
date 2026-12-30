@@ -17,7 +17,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v42.3)</title>
+<title>מסלול נהג — YURO (v42.4)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -373,6 +373,25 @@
     border: 2.5px solid #2563eb;
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
   }
+
+  /* v42.4: station-style point card + full-screen map */
+  .mm-card { direction: ltr; text-align: left; color: #202124; min-width: 250px; max-width: 300px; font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif; }
+  .mm-titlerow { display: flex; align-items: flex-start; gap: 6px; margin: 0 22px 8px 0; direction: ltr; }
+  .mm-title { font-size: 16px; font-weight: 700; line-height: 1.25; direction: rtl; text-align: left; }
+  .mm-copy { border: 0; background: #e2e8f0; border-radius: 8px; padding: 3px 7px; font-size: 13px; font-weight: 800; flex: 0 0 auto; font-family: inherit; }
+  .mm-tbl { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.3; table-layout: fixed; }
+  .mm-tbl th { width: 92px; font-weight: 700; text-align: left; direction: rtl; white-space: nowrap; padding: 2px 8px 2px 0; vertical-align: top; }
+  .mm-tbl td { padding: 2px 0; color: #3c4043; direction: rtl; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  .mm-empty { color: #9aa0a6; }
+  .mm-pager { direction: rtl; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 6px; font-size: 15px; color: #5f6368; }
+  .mm-pager button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid #dadce0; background: #fff; font-size: 18px; line-height: 1; padding: 0; }
+  .mm-btns { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; direction: rtl; }
+  .mm-b { border: 0; background: #16a34a; color: #fff; padding: 6px 10px; border-radius: 8px; font-weight: 800; font-size: 13px; font-family: inherit; }
+  #daromMap.dmap-full { position: fixed !important; inset: 0; width: 100vw !important; height: 100vh !important; height: 100dvh !important; z-index: 2147482000 !important; border-radius: 0; border: 0; }
+  #daromFullBtn { position: static; }
+  body.dmap-full-on { overflow: hidden; }
+  body.dmap-full-on #daromFullBtn { position: fixed; top: 10px; left: 10px; z-index: 2147482500; background: #dc2626; color: #fff; border-color: #b91c1c; font-size: 15px; padding: 9px 14px; box-shadow: 0 2px 8px #0006; }
+  .leaflet-popup-content { margin: 12px 14px 10px 14px; }
   .ctrl-btn.map-toggle-btn { background: #f97316; border-color: #ea580c; color: #fff; font-weight: 800; box-shadow: 0 1px 4px rgba(234,88,12,.45); }
   .ctrl-btn.map-toggle-btn:active { background: #c2410c; }
   .ctrl-btn.build-route-btn {
@@ -3144,6 +3163,7 @@
         <button type="button" class="ctrl-btn build-route-btn" id="buildRouteBtn" onclick="toggleBuildRouteMode()">👆 בניית מסלול בלחיצה</button>
         <button type="button" class="ctrl-btn" onclick="forceReGeocodeAll()" title="חשב מחדש מיקום GPS מדויק לכל הכתובות במהירות">⚡ דייק נקודות</button>
         <button type="button" class="ctrl-btn" onclick="fitDaromMap()">🎯 מרכוז</button>
+        <button type="button" class="ctrl-btn" id="daromFullBtn" onclick="toggleDaromFull()">⛶ מסך מלא</button>
         <button type="button" class="ctrl-btn" id="dragPinModeBtn" onclick="togglePinMoveMode()" title="הזז נקודה ידנית על המפה או לחץ על סיכה לחיפוש רחוב">📌 תקן סיכה</button>
 
         <button type="button" class="ctrl-btn map-toggle-btn" id="toggleDaromMapBtn" onclick="toggleDaromMap()">🗺️ הצג מפה</button>
@@ -8764,6 +8784,33 @@
     dMarkers = L.layerGroup().addTo(dMap);
   }
 
+
+  function dmmPage(btn, d) {
+    const card = btn.closest('.mm-card'); if (!card) return;
+    const secs = card.querySelectorAll('.mm-order'); let cur = 0;
+    secs.forEach((x, i) => { if (x.style.display !== 'none') cur = i; });
+    const nx = (cur + d + secs.length) % secs.length;
+    secs.forEach((x, i) => { x.style.display = i === nx ? '' : 'none'; });
+    const n = card.querySelector('.mm-pn'); if (n) n.textContent = nx + 1;
+  }
+  function dmmCopy(btn) {
+    const t = btn.getAttribute('data-t') || '';
+    try { navigator.clipboard.writeText(t); btn.textContent = '✓'; setTimeout(() => { btn.textContent = '📋 העתק'; }, 900); } catch (e) {}
+  }
+  let dMapFull = false;
+  function toggleDaromFull() {
+    if (!dMapFull && dMapHidden) toggleDaromMap();
+    if (!dMapFull && dMapHidden) return;
+    dMapFull = !dMapFull;
+    const el = document.getElementById('daromMap'), b = document.getElementById('daromFullBtn');
+    el.classList.toggle('dmap-full', dMapFull);
+    document.body.classList.toggle('dmap-full-on', dMapFull);
+    if (b) b.classList.toggle('on', dMapFull);
+    if (b) b.textContent = dMapFull ? '✕ סגור מפה' : '⛶ מסך מלא';
+    setTimeout(() => { if (dMap) { dMap.invalidateSize(); } }, 80);
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && dMapFull) toggleDaromFull(); });
+
   function toggleDaromMap() {
     if (buildRouteMode) {
       alert('סיים או בטל תחילה את בניית המסלול על המפה');
@@ -9033,15 +9080,23 @@
           return bHtml + nHtml + oHtml;
         }).join('<hr style="border:none;border-top:1px dashed #e5e7eb;margin:4px 0;">');
 
-        const pop = `<div style="direction:rtl;text-align:right;min-width:215px;font-family:Calibri, Carlito, "Segoe UI", Arial, sans-serif;">
-          <div style="font-weight:800;border-bottom:1px solid #eee;padding-bottom:4px;margin-bottom:5px;">קו ${escapeHtml(sample.line || '1')} | עצירה ${sample.stop} — ${escapeHtml(grp.address)}</div>
-          ${ordersInfoHtml}
-          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;">
-            <a href="waze://?q=${encAddr}&navigate=yes" onclick="return openWaze(event,'${encAddr}')" style="background:#33ccff;color:#052c47;padding:5px 8px;border-radius:6px;text-decoration:none;font-weight:700;font-size:12px;">Waze</a>
+        const mmRow = (l, v, ltr) => `<tr><th>${l}</th><td${ltr ? ' style="direction:ltr;text-align:left"' : ''}>${(v === '' || v == null) ? '<span class="mm-empty">לא צוין</span>' : escapeHtml(String(v))}</td></tr>`;
+        const orderSecs = visibleOrders.map((o, oi) => {
+          const cQ = getExpectedCartons(getEntry(o.id), o), pQ = getExpectedPallets(getEntry(o.id), o);
+          const qty = [cQ > 0 ? cQ + ' 📦' : '', pQ > 0 ? pQ + ' 🪵' : ''].filter(Boolean).join(' · ');
+          return `<div class="mm-order" data-oi="${oi}" style="${oi ? 'display:none' : ''}"><table class="mm-tbl">`
+            + mmRow('לקוח', o.client || '') + mmRow('הזמנה', o.order || '', 1) + mmRow('שם סניף', o.branch || '') + mmRow('סדר עצירה', o.stop) + mmRow('עיר', o.city || '')
+            + mmRow('טלפון', o.phone || '', 1) + mmRow('הערות להזמנה', o.notes || '') + mmRow('כמות', qty) + mmRow('שם נהג', o.driver || currentDriverName || '') + mmRow('קו חלוקה', o.line || '')
+            + `</table><div class="mm-btns"><button type="button" class="mm-b ok" onclick="toggleDone('${o.id}')">✓ בוצע</button></div></div>`;
+        }).join('');
+        const pager = visibleOrders.length > 1 ? `<div class="mm-pager"><button type="button" onclick="dmmPage(this,-1)">‹</button><span>הזמנה <b class="mm-pn">1</b> מתוך ${visibleOrders.length}</span><button type="button" onclick="dmmPage(this,1)">›</button></div>` : '';
+        const pop = `<div class="mm-card">
+          <div class="mm-titlerow"><div class="mm-title">${escapeHtml(grp.address)}</div><button type="button" class="mm-copy" onclick="dmmCopy(this)" data-t="${escapeHtml(grp.address)}">📋 העתק</button></div>
+          ${pager}${orderSecs}
+          <div class="mm-btns">
             ${phBtn}
-            <button type="button" onclick="toggleDone('${sample.id}')" style="background:#16a34a;color:#fff;border:none;padding:5px 8px;border-radius:6px;font-weight:700;font-size:12px;cursor:pointer;">✓ בוצע</button>
-            <button type="button" onclick="jumpStop('${sample.id}')" style="background:#ede9fe;color:#5b21b6;border:none;padding:5px 8px;border-radius:6px;font-weight:700;font-size:12px;cursor:pointer;">🔢 סדר</button>
-            <button type="button" onclick="promptSearchFixPinLocation('${encAddr}')" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:5px 8px;border-radius:6px;font-weight:800;font-size:12px;cursor:pointer;">🎯 תקן מיקום</button>
+            <button type="button" class="mm-b" style="background:#ede9fe;color:#5b21b6" onclick="jumpStop('${sample.id}')">🔢 סדר</button>
+            <button type="button" class="mm-b" style="background:#fef3c7;color:#92400e" onclick="promptSearchFixPinLocation('${encAddr}')">🎯 תקן מיקום</button>
           </div>
         </div>`;
         const marker = L.marker(coords, { icon, draggable: pinMoveMode });
@@ -9054,7 +9109,7 @@
             renderDaromMap();
           });
         } else {
-          marker.bindPopup(pop);
+          marker.bindPopup(pop, { maxWidth: 320, minWidth: 270, autoPanPadding: [10, 70] });
         }
         dMarkers.addLayer(marker);
       });
