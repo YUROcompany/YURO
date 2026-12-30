@@ -652,7 +652,7 @@
       var m = L.marker([g.lat, g.lng], { icon: L.divIcon({ className: '', html: pinHtml(g, i), iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2] }) });
       m.on('click', function (ev) { if (ev && ev.originalEvent && ev.originalEvent.stopPropagation) ev.originalEvent.stopPropagation(); onPin(g); });
       layer.addLayer(m); markers[i] = m;
-      if (!g.black) { (byDrv[g.d] = byDrv[g.d] || []).push(g); }
+      if (!(g.black && (g.fb === undefined || g.fb))) { (byDrv[g.d] = byDrv[g.d] || []).push(g); }   // only a FREE black point (not attached to the line) stays out of the line, as on the station
     });
     if (!LINES_HIDDEN) Object.keys(byDrv).forEach(function (d) {
       var a = byDrv[d].slice().sort(function (x, y) { return (parseFloat(x.s) || 0) - (parseFloat(y.s) || 0); }).map(function (g) { return [g.lat, g.lng]; });
