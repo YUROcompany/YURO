@@ -92,6 +92,10 @@
   .err { color: #b91c1c; font-weight: 800; min-height: 20px; }
   #toast { position: absolute; z-index: 3000; left: 50%; top: 80px; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 9px 14px; border-radius: 10px; font-weight: 800; display: none; max-width: 90%; text-align: center; }
   #msg { position: absolute; z-index: 1200; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: 20px; font-weight: 800; background: #e5e7eb; }
+  .cut-sc { width: 32px; height: 32px; background: #fff; border: 2px solid #ef4444; border-radius: 50%; font-size: 16px; line-height: 28px; text-align: center; box-shadow: 0 1px 6px #0006; }
+  .cut-end { width: 26px; height: 26px; border-radius: 50%; background: #ef4444; border: 3px solid #fff; box-shadow: 0 0 0 4px #ef444477; animation: cutBlink 1s infinite; }
+  .cut-end.sel { background: #f59e0b; box-shadow: 0 0 0 6px #f59e0baa; }
+  @keyframes cutBlink { 50% { opacity: .5; } }
   .seqbar { background: #16a34a; color: #fff; }
 </style>
 </head>
@@ -101,12 +105,20 @@
   <div class="row">
     <button class="tb" id="btnSearch">🔍 חיפוש כתובת</button>
     <button class="tb" id="btnBuild">🧱 בניית קו</button>
+    <button class="tb" id="btnCut">✂️ חתוך וחבר</button>
     <button class="tb" id="btnLines">〰️</button>
     <button class="tb" id="btnRefresh">⟳</button>
     <span style="flex:1"></span>
     <span class="badge" id="info">…</span>
   </div>
   <div class="chips" id="chips"></div>
+  <div class="row" id="cutRow" style="display:none">
+    <span class="badge seqbar" id="cutInfo" style="background:#2563eb"></span>
+    <select class="i" id="cutDrv" style="width:auto;padding:6px"></select>
+    <button class="tb" id="cutUndo">↩</button>
+    <button class="tb" id="cutDone" style="display:none">✅ סיום</button>
+    <button class="tb" id="cutCancel">ביטול</button>
+  </div>
   <div class="row" id="seqRow" style="display:none">
     <span class="badge seqbar" id="seqInfo"></span>
     <select class="i" id="seqDrv" style="width:auto;padding:6px"></select>
@@ -207,6 +219,12 @@
     if (kind === 'first' || kind === 'last') {
       var l = lineOf(g), k = l.indexOf(g); if (k < 0) return false;
       l.splice(k, 1); if (kind === 'first') l.unshift(g); else l.push(g); renum(l); return true;
+    }
+    if (kind === 'order') {
+      var gs = []; (p.seq || []).forEach(function (q) { var gg = findG({ id: q.id }); if (gg && gs.indexOf(gg) < 0) gs.push(gg); });
+      if (!gs.length) return false;
+      var rest = GROUPS.filter(function (x) { return x.d === p.d && !x.black && gs.indexOf(x) < 0; }).sort(function (a, b) { return (parseFloat(a.s) || 0) - (parseFloat(b.s) || 0); });
+      renum(gs.concat(rest)); return true;
     }
     if (kind === 'reverse') {
       var r;
@@ -322,12 +340,14 @@
       if (a.length >= 2) lines.addLayer(L.polyline(a, { color: (DRV[d] || {}).line || '#2563eb', weight: 3, opacity: 0.7, interactive: false }));
     });
     if (seq.on) $('seqInfo').textContent = 'נבחרו ' + seq.list.length;
+    try { cutDraw(); } catch (e) {}
   }
 
   // ---- point card (a popup over the pin, like the station) ---------------------------------
   var POP = null, CUR = 0;
   function onPin(g) {
     if (seq.on) { var i = seq.list.indexOf(g); if (i >= 0) seq.list.splice(i, 1); else seq.list.push(g); renderPins(); return; }
+    if (cut.on) return;
     SEL = g; renderPins(); openSheet(g);
   }
   function closeSheet() { SEL = null; if (POP && map) { try { map.closePopup(POP); } catch (e) {} } POP = null; }
@@ -421,6 +441,76 @@
     seq.on = false; seq.list = []; $('seqRow').style.display = 'none'; $('btnBuild').classList.remove('on'); renderPins();
   }
 
+
+  // ---- ✂️ cut and connect (like the station): cut the line between two points, tap a loose end, then another loose end ----
+  var cut = { on: false, d: '', chains: [], hist: [], sel: null, orig: [] };
+  function cutGroups(d) { return GROUPS.filter(function (g) { return g.d === d && !g.black && g.lat != null; }).sort(function (a, b) { return (parseFloat(a.s) || 0) - (parseFloat(b.s) || 0); }); }
+  function cutReset(d) { var gs = cutGroups(d); cut.d = d; cut.chains = gs.length ? [gs.slice()] : []; cut.orig = gs.slice(); cut.hist = []; cut.sel = null; }
+  function cutStart() {
+    if (seq.on) seqEnd(false);
+    cut.on = true; closeSheet();
+    var h = ''; Object.keys(DRV).forEach(function (d) { h += '<option>' + esc(d) + '</option>'; }); $('cutDrv').innerHTML = h;
+    var first = Object.keys(DRV).filter(function (d) { return !HIDDEN[d] && cutGroups(d).length; })[0] || Object.keys(DRV)[0] || '';
+    $('cutDrv').value = first; cutReset(first);
+    $('cutRow').style.display = 'flex'; $('btnCut').classList.add('on'); cutUi(); renderPins(); toast('לחצו ✂️ על הקו כדי לחתוך');
+  }
+  function cutEnd() { cut.on = false; cut.chains = []; cut.sel = null; $('cutRow').style.display = 'none'; $('btnCut').classList.remove('on'); renderPins(); }
+  function cutUi() {
+    var n = cut.chains.length;
+    $('cutInfo').textContent = n <= 1 ? (cut.hist.length ? 'הקו שלם — לחצו סיום' : 'לחצו ✂️ על הקו') : (cut.sel ? 'עכשיו קצה של חלק אחר' : n + ' חלקים — קצה אדום ואז קצה של חלק אחר');
+    $('cutDone').style.display = (n === 1 && cut.hist.length) ? '' : 'none';
+  }
+  function cutPush() { cut.hist.push(cut.chains.map(function (c) { return c.slice(); })); }
+  function cutLink(a, b) {
+    var ci = -1; cut.chains.forEach(function (c, k) { var i = c.indexOf(a); if (i >= 0 && c[i + 1] === b) ci = k; });
+    if (ci < 0) return;
+    cutPush(); var c = cut.chains[ci], i = c.indexOf(a);
+    cut.chains.splice(ci, 1, c.slice(0, i + 1), c.slice(i + 1)); cut.sel = null; cutUi(); renderPins();
+  }
+  function cutEndTap(g) {
+    if (cut.chains.length < 2) return;
+    if (!cut.sel) { cut.sel = g; cutUi(); renderPins(); return; }
+    if (cut.sel === g) { cut.sel = null; cutUi(); renderPins(); return; }
+    var chainOf = function (x) { for (var k = 0; k < cut.chains.length; k++) { var c = cut.chains[k]; if (c[0] === x || c[c.length - 1] === x) return k; } return -1; };
+    var ia = chainOf(cut.sel), ib = chainOf(g);
+    if (ia < 0 || ib < 0) { cut.sel = null; return; }
+    if (ia === ib) { toast('זה אותו חלק — בחרו קצה של חלק אחר'); return; }
+    cutPush();
+    var A = cut.chains[ia].slice(), B = cut.chains[ib].slice();
+    if (A[A.length - 1] !== cut.sel) A.reverse();
+    if (B[0] !== g) B.reverse();
+    var next = cut.chains.filter(function (_, k) { return k !== ia && k !== ib; });
+    next.splice(Math.min(ia, ib), 0, A.concat(B)); cut.chains = next; cut.sel = null; cutUi(); renderPins();
+  }
+  function cutApply() {
+    if (cut.chains.length !== 1) { toast('נשארו חלקים נפרדים — חברו לקו אחד'); return; }
+    var o = cut.chains[0].slice();
+    if (o[0] !== cut.orig[0] && o[o.length - 1] === cut.orig[0]) o.reverse();
+    var same = o.every(function (g, i) { return g === cut.orig[i]; });
+    var d = cut.d; cutEnd();
+    if (same) { toast('הסדר לא השתנה'); return; }
+    postEdit('order', { d: d, seq: o.map(function (g) { return { id: g.items[0].id, o: g.items[0].o, a: g.items[0].a }; }) }, '✂️ חתוך וחבר (' + o.length + ' נקודות)', '');
+  }
+  function cutDraw() {
+    if (!cut.on || !cut.chains.length) return;
+    var COL = ['#2563eb', '#db2777', '#16a34a', '#f59e0b', '#7c3aed', '#0891b2', '#dc2626', '#65a30d'];
+    lines.clearLayers();
+    cut.chains.forEach(function (c, ci) {
+      var col = COL[ci % COL.length], pts = c.map(function (g) { return [g.lat, g.lng]; });
+      if (pts.length >= 2) lines.addLayer(L.polyline(pts, { color: col, weight: 5, opacity: 0.85, interactive: false }));
+      for (var i = 0; i < c.length - 1; i++) (function (a, b) {
+        var m = L.marker([(a.lat + b.lat) / 2, (a.lng + b.lng) / 2], { icon: L.divIcon({ className: '', html: '<div class="cut-sc">✂️</div>', iconSize: [32, 32], iconAnchor: [16, 16] }), zIndexOffset: 800 });
+        m.on('click', function (ev) { if (ev && ev.originalEvent && ev.originalEvent.stopPropagation) ev.originalEvent.stopPropagation(); cutLink(a, b); });
+        lines.addLayer(m);
+      })(c[i], c[i + 1]);
+      if (cut.chains.length > 1) [c[0], c[c.length - 1]].forEach(function (g) {
+        var m = L.marker([g.lat, g.lng], { icon: L.divIcon({ className: '', html: '<div class="cut-end' + (cut.sel === g ? ' sel' : '') + '"></div>', iconSize: [26, 26], iconAnchor: [13, 13] }), zIndexOffset: 900 });
+        m.on('click', function (ev) { if (ev && ev.originalEvent && ev.originalEvent.stopPropagation) ev.originalEvent.stopPropagation(); cutEndTap(g); });
+        lines.addLayer(m);
+      });
+    });
+  }
+
   // ---- address search + new job ---------------------------------------------------------
   var DRAFT = null, SECOND = false, DRAFT_MARK = null;
   function search(q) {
@@ -461,14 +551,18 @@
     $('btnSearch').onclick = function () { $('qRes').innerHTML = ''; openModal('searchModal'); setTimeout(function () { $('qInp').focus(); }, 80); };
     $('qGo').onclick = function () { var q = $('qInp').value.trim(); if (q) search(q); };
     $('qInp').onkeydown = function (e) { if (e.key === 'Enter') $('qGo').onclick(); };
-    $('btnBuild').onclick = function () { if (seq.on) seqEnd(false); else seqStart(); };
+    $('btnBuild').onclick = function () { if (cut.on) cutEnd(); if (seq.on) seqEnd(false); else seqStart(); };
+    $('btnCut').onclick = function () { if (cut.on) cutEnd(); else cutStart(); };
+    $('cutDrv').onchange = function () { cutReset($('cutDrv').value); cutUi(); renderPins(); };
+    $('cutUndo').onclick = function () { var h = cut.hist.pop(); if (!h) return; cut.chains = h; cut.sel = null; cutUi(); renderPins(); };
+    $('cutDone').onclick = cutApply; $('cutCancel').onclick = cutEnd;
     $('seqDone').onclick = function () { seqEnd(true); };
     $('seqCancel').onclick = function () { seqEnd(false); };
     $('btnLines').onclick = function () { LINES_HIDDEN = !LINES_HIDDEN; $('btnLines').classList.toggle('on', LINES_HIDDEN); renderPins(); };
     $('btnRefresh').onclick = function () { load(false); toast('מרענן…'); };
     $('jSecondBtn').onclick = function () { SECOND = true; $('jSecond').style.display = 'block'; };
     $('jSave').onclick = saveJob;
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { ['searchModal', 'jobModal', 'editModal', 'xferModal'].forEach(closeModal); if (seq.on) seqEnd(false); else closeSheet(); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { ['searchModal', 'jobModal', 'editModal', 'xferModal'].forEach(closeModal); if (cut.on) cutEnd(); else if (seq.on) seqEnd(false); else closeSheet(); } });
   }
   window.__test = { load: load, GROUPS: function () { return GROUPS; }, onPin: onPin, act: act, pend: pend, saveJob: saveJob, pickResult: pickResult };
   initMap(); wire(); load(true);
