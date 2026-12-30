@@ -3174,13 +3174,10 @@
       <div style="font-weight:800; font-size:14.5px; color:#1F4E78;" id="mapTitle">🗺️ Google Maps</div>
       <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
         <button type="button" class="ctrl-btn build-route-btn" id="buildRouteBtn" onclick="toggleBuildRouteMode()">👆 בניית מסלול בלחיצה</button>
-        <button type="button" class="ctrl-btn" onclick="forceReGeocodeAll()" title="חשב מחדש מיקום GPS מדויק לכל הכתובות במהירות">⚡ דייק נקודות</button>
-        <button type="button" class="ctrl-btn" onclick="fitDaromMap()">🎯 מרכוז</button>
-        <button type="button" class="ctrl-btn" id="daromFullBtn" onclick="toggleDaromFull()">⛶ מסך מלא</button>
         <button type="button" class="ctrl-btn" id="drvCutBtn" onclick="drvCutToggle()">✂️ חתוך וחבר</button>
-        <button type="button" class="ctrl-btn" id="dragPinModeBtn" onclick="togglePinMoveMode()" title="הזז נקודה ידנית על המפה או לחץ על סיכה לחיפוש רחוב">📌 תקן סיכה</button>
 
-        <button type="button" class="ctrl-btn map-toggle-btn" id="toggleDaromMapBtn" onclick="toggleDaromMap()">🗺️ הצג מפה</button>
+        <button type="button" class="ctrl-btn map-toggle-btn" id="toggleDaromMapBtn" onclick="toggleDaromMap()" style="display:none">🗺️ הצג מפה</button>
+        <button type="button" class="ctrl-btn" id="daromFullBtn" onclick="toggleDaromFull()" style="background:#f97316;color:#fff;border-color:#ea580c;font-weight:800">⛶ מפה מסך מלא</button>
       </div>
     </div>
     <div class="geo-status-bar" id="geoStatusBar">
@@ -8825,7 +8822,7 @@
     el.classList.toggle('dmap-full', dMapFull);
     document.body.classList.toggle('dmap-full-on', dMapFull);
     if (b) b.classList.toggle('on', dMapFull);
-    if (b) b.textContent = dMapFull ? '✕ סגור מפה' : '⛶ מסך מלא';
+    if (b) b.textContent = dMapFull ? '✕ סגור מפה' : '⛶ מפה מסך מלא';
     setTimeout(() => { if (dMap) { dMap.invalidateSize(); } }, 80);
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && dMapFull) toggleDaromFull(); });
