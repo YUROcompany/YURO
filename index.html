@@ -8856,7 +8856,7 @@
 
   function initDaromMap() {
     if (dMap || typeof L === 'undefined') return;
-    dMap = L.map('daromMap').setView([31.55, 34.68], 9);
+    dMap = L.map('daromMap', { scrollWheelZoom: true, wheelPxPerZoomLevel: 240, wheelDebounceTime: 40, zoomSnap: 0.5, zoomDelta: 0.5 }).setView([31.55, 34.68], 9);
     setGoogleTileLayer('m');
     dLine = L.layerGroup().addTo(dMap);
     dMarkers = L.layerGroup().addTo(dMap);

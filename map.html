@@ -602,7 +602,7 @@
 
   // ---- map ------------------------------------------------------------------------------
   function initMap() {
-    map = L.map('map', { zoomControl: false, attributionControl: false }).setView([32.08, 34.85], 9);
+    map = L.map('map', { zoomControl: false, attributionControl: false, scrollWheelZoom: true, wheelPxPerZoomLevel: 240, wheelDebounceTime: 40, zoomSnap: 0.5, zoomDelta: 0.5 }).setView([32.08, 34.85], 9);
     L.tileLayer('https://{s}.google.com/vt/lyrs=m&hl=iw&gl=IL&x={x}&y={y}&z={z}', { maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'] }).addTo(map);
     // v46: the map always knows its real size (the address bar, rotation and a wide toolbar used to leave a grey strip with no tiles)
     var fixSize = function () { try { map.invalidateSize({ animate: false }); } catch (e) {} };
