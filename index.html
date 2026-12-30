@@ -17,7 +17,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v42.4)</title>
+<title>מסלול נהג — YURO (v42.5)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -391,6 +391,13 @@
   #daromFullBtn { position: static; }
   body.dmap-full-on { overflow: hidden; }
   body.dmap-full-on #daromFullBtn { position: fixed; top: 10px; left: 10px; z-index: 2147482500; background: #dc2626; color: #fff; border-color: #b91c1c; font-size: 15px; padding: 9px 14px; box-shadow: 0 2px 8px #0006; }
+  .cut-scissor { width: 30px; height: 30px; background: #fff; border: 2px solid #ef4444; border-radius: 50%; font-size: 15px; line-height: 26px; text-align: center; box-shadow: 0 1px 5px #0005; }
+  @keyframes tnBlink { 50% { opacity: .45; } }
+  .cut-end { width: 24px; height: 24px; border-radius: 50%; background: #ef4444; border: 3px solid #fff; box-shadow: 0 0 0 4px #ef444477; animation: tnBlink 1s infinite; }
+  .cut-end.sel { background: #f59e0b; box-shadow: 0 0 0 6px #f59e0baa; }
+  #drvToolBar { gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; padding: 6px 8px; }
+  body.dmap-full-on #drvToolBar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 2147482600; background: #fff; border-top: 2px solid #2563eb; }
+  body.dmap-full-on #drvCutBtn { position: fixed; top: 10px; left: 130px; z-index: 2147482500; background: #fff; font-size: 15px; padding: 9px 14px; box-shadow: 0 2px 8px #0006; }
   .leaflet-popup-content { margin: 12px 14px 10px 14px; }
   .ctrl-btn.map-toggle-btn { background: #f97316; border-color: #ea580c; color: #fff; font-weight: 800; box-shadow: 0 1px 4px rgba(234,88,12,.45); }
   .ctrl-btn.map-toggle-btn:active { background: #c2410c; }
@@ -3164,6 +3171,7 @@
         <button type="button" class="ctrl-btn" onclick="forceReGeocodeAll()" title="חשב מחדש מיקום GPS מדויק לכל הכתובות במהירות">⚡ דייק נקודות</button>
         <button type="button" class="ctrl-btn" onclick="fitDaromMap()">🎯 מרכוז</button>
         <button type="button" class="ctrl-btn" id="daromFullBtn" onclick="toggleDaromFull()">⛶ מסך מלא</button>
+        <button type="button" class="ctrl-btn" id="drvCutBtn" onclick="drvCutToggle()">✂️ חתוך וחבר</button>
         <button type="button" class="ctrl-btn" id="dragPinModeBtn" onclick="togglePinMoveMode()" title="הזז נקודה ידנית על המפה או לחץ על סיכה לחיפוש רחוב">📌 תקן סיכה</button>
 
         <button type="button" class="ctrl-btn map-toggle-btn" id="toggleDaromMapBtn" onclick="toggleDaromMap()">🗺️ הצג מפה</button>
@@ -3173,6 +3181,7 @@
       <span id="geoStatusText">📡 מאתר מיקום GPS מדויק של הרחובות...</span>
       <button type="button" class="ctrl-btn" style="padding:3px 8px;font-size:11.5px;" onclick="forceReGeocodeAll()">🔄 דייק הכל מחדש</button>
     </div>
+    <div class="build-banner" id="drvToolBar" style="display:none;"></div>
     <div class="build-banner" id="buildBanner">
       <span id="buildStatusText">👆 לחץ על הנקודות במפה לפי סדר הנסיעה הרצוי: נבחרו 0</span>
       <div class="build-banner-btns">
@@ -3540,7 +3549,7 @@
         </button>
         <div style="display:flex;gap:7px;">
           <button type="button" class="ctrl-btn active" style="flex:1;padding:9px;" onclick="confirmTransferLocalOnly(false)">✅ שנה שם נהג בכרטיסייה</button>
-          <button type="button" class="ctrl-btn reset" style="flex:1;padding:9px;" onclick="confirmTransferLocalOnly(true)">📤 העבר והסר מהמסלול שלי</button>
+          <button type="button" class="ctrl-btn reset" style="flex:1;padding:9px;" onclick="confirmTransferLocalOnly(true)">📤 העבר לנהג והסר ממסלולי (מעדכן תחנה)</button>
         </div>
       </div>
     </div>
@@ -5081,6 +5090,7 @@
     renderAll();
     fitDaromMap();
     document.getElementById('undoOptBtn').style.display = 'none';
+    try { drvQueueOrder(); } catch (e) {}
   }
 
   function toggleEditMode() {
@@ -5102,6 +5112,7 @@
     blocks.splice(nIdx, 0, moved);
     document.getElementById('undoOptBtn').style.display = 'inline-block';
     applyBlocks(blocks);
+    try { drvQueueOrder(); } catch (e) {}
   }
 
   function jumpStop(id) {
@@ -5121,6 +5132,7 @@
     blocks.splice(pos - 1, 0, moved);
     document.getElementById('undoOptBtn').style.display = 'inline-block';
     applyBlocks(blocks);
+    try { drvQueueOrder(); } catch (e) {}
   }
 
   function getClientCardGroupKey(it) {
@@ -8811,6 +8823,204 @@
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && dMapFull) toggleDaromFull(); });
 
+
+  // ============================================================================
+  // v42.5 DRIVER ROUTE TOOLS (like the station): 🚩/🏁 auto route, ✂️ cut and connect, changes go back to the station
+  // Done points stay where they are; only the open points are re-ordered.
+  // ============================================================================
+  const DRV_OUTBOX_KEY = 'yuro_drv_outbox_v1';
+  function drvOutbox() { try { return JSON.parse(localStorage.getItem(DRV_OUTBOX_KEY) || '[]') || []; } catch (e) { return []; } }
+  function drvSaveOutbox(a) { try { localStorage.setItem(DRV_OUTBOX_KEY, JSON.stringify(a.slice(-60))); } catch (e) {} }
+  function drvPush(kind, payload) {
+    let ob = drvOutbox();
+    if (kind === 'drv_order') ob = ob.filter(x => x.kind !== 'drv_order');   // the last order wins
+    ob.push({ kind, payload, at: Date.now() });
+    drvSaveOutbox(ob);
+    drvFlush();
+  }
+  let drvFlushing = false, drvWarnedOld = false;
+  async function drvFlush() {
+    if (drvFlushing || !PHOTO_UPLOAD.url || !PHOTO_UPLOAD.tk) return;
+    drvFlushing = true;
+    try {
+      let ob = drvOutbox();
+      while (ob.length) {
+        const x = ob[0];
+        const res = await fetch(PHOTO_UPLOAD.url, { method: 'POST', body: JSON.stringify({ tk: PHOTO_UPLOAD.tk, type: 'drv_edit', kind: x.kind, payload: x.payload }) });
+        const j = await res.json();
+        if (!j || !j.ok) {
+          if (j && (j.error === 'empty photo' || j.error === 'bad kind')) { if (!drvWarnedOld) { drvWarnedOld = true; pToast('⚠️ הסקריפט בתחנה ישן — השינוי לא נשלח לתחנה'); } ob.shift(); drvSaveOutbox(ob); continue; }
+          break;
+        }
+        ob.shift(); drvSaveOutbox(ob);
+        pToast('✓ נשלח לתחנה');
+      }
+    } catch (e) {} finally { drvFlushing = false; }
+  }
+  setInterval(drvFlush, 30000);
+  window.addEventListener('online', drvFlush);
+  let drvOrderT = null;
+  function drvQueueOrder() {
+    if (drvOrderT) clearTimeout(drvOrderT);
+    drvOrderT = setTimeout(() => {
+      drvOrderT = null;
+      const bl = getConsecutiveBlocks();
+      if (!bl.length) return;
+      drvPush('drv_order', { d: currentDriverName, date: PHOTO_UPLOAD.date || '', seq: bl.map(b => ({ o: b.items[0].order || '', a: b.items[0].address })) });
+    }, 2500);
+  }
+  function drvIsDone(b) { return b.items.every(it => (state[it.id] || {}).status === 'done'); }
+  // done blocks keep their place, the open ones fill the other places in the new order
+  function drvPlace(blocks, freeNew) {
+    const q = freeNew.slice();
+    return blocks.map(b => drvIsDone(b) ? b : q.shift());
+  }
+  function drvCommit(newBlocks) {
+    previousItemsSnapshot = JSON.parse(JSON.stringify(items));
+    const u = document.getElementById('undoOptBtn'); if (u) u.style.display = 'inline-block';
+    applyBlocks(newBlocks);
+    drvQueueOrder();
+  }
+
+  // ---- 🚩 first / 🏁 last -> automatic route (nearest neighbour + 2-opt) ----
+  let drvEnds = { first: null, last: null, fn: '', ln: '' };
+  let drvCut = { on: false, chains: [], hist: [], sel: null, orig: [] };
+  function drvBar() {
+    const bar = document.getElementById('drvToolBar'); if (!bar) return;
+    if (drvCut.on) {
+      const n = drvCut.chains.length;
+      bar.style.display = 'flex';
+      bar.innerHTML = `<b>✂️ חתוך וחבר</b><span>${n === 1 ? 'הקו שלם — אפשר לחתוך (לחצו ✂️ על הקו)' : (drvCut.sel ? 'עכשיו לחצו על הקצה האדום של החלק השני' : `${n} חלקים — לחצו על קצה אדום ואז על קצה של חלק אחר`)}</span>
+        <button type="button" class="ctrl-btn" onclick="drvCutUndo()">↩</button>
+        ${n === 1 && drvCut.hist.length ? '<button type="button" class="ctrl-btn finish-mode" onclick="drvCutApply()">✅ סיום</button>' : ''}
+        <button type="button" class="ctrl-btn" onclick="drvCutToggle()">✕ ביטול</button>`;
+    } else if (drvEnds.first || drvEnds.last) {
+      bar.style.display = 'flex';
+      bar.innerHTML = `<b>🔄 מסלול אוטומטי</b><span>🚩 ${drvEnds.first ? escapeHtml(drvEnds.fn) : '<i>בחרו ראשונה</i>'}</span><span>🏁 ${drvEnds.last ? escapeHtml(drvEnds.ln) : '<i>בחרו אחרונה</i>'}</span>
+        <button type="button" class="ctrl-btn" onclick="drvEndsCancel()">✕ ביטול</button>`;
+    } else { bar.style.display = 'none'; bar.innerHTML = ''; }
+  }
+  function drvEndsCancel() { drvEnds = { first: null, last: null, fn: '', ln: '' }; drvBar(); }
+  function drvSetEnd(kind, id) {
+    if (drvCut.on) { pToast('סיימו קודם את ✂️'); return; }
+    const b = getConsecutiveBlocks().find(x => x.items.some(i => i.id === id)); if (!b) return;
+    if (drvIsDone(b)) { pToast('הנקודה כבר נמסרה'); return; }
+    drvEnds[kind] = stopKeyOf(b.items[0]); drvEnds[kind === 'first' ? 'fn' : 'ln'] = b.address;
+    if (dMap) dMap.closePopup();
+    drvBar();
+    if (drvEnds.first && drvEnds.last) drvBuildAuto();
+    else pToast(kind === 'first' ? '🚩 ראשונה נבחרה — עכשיו בחרו 🏁 אחרונה' : '🏁 אחרונה נבחרה — עכשיו בחרו 🚩 ראשונה');
+  }
+  function drvBuildAuto() {
+    const blocks = getConsecutiveBlocks();
+    const free = blocks.filter(b => !drvIsDone(b));
+    const start = free.find(b => stopKeyOf(b.items[0]) === drvEnds.first), end = free.find(b => stopKeyOf(b.items[0]) === drvEnds.last);
+    if (!start || !end) { alert('לא מצאתי את הנקודות — בחרו שוב'); drvEndsCancel(); return; }
+    const loop = start === end;
+    const pt = new Map(); free.forEach((b, i) => pt.set(b, resolveCoords(b.address, b.items[0].stop || (i + 1), b.items[0])));
+    const D = (a, b) => haversineDistKm(pt.get(a), pt.get(b));
+    const middle = free.filter(b => b !== start && b !== end);
+    const path = [start]; let cur = start;
+    while (middle.length) { let bi = 0, bd = Infinity; middle.forEach((m, i) => { const d = D(cur, m); if (d < bd) { bd = d; bi = i; } }); cur = middle.splice(bi, 1)[0]; path.push(cur); }
+    path.push(loop ? start : end);
+    let improved = true, guard = 0;
+    while (improved && guard++ < 60) {
+      improved = false;
+      for (let i = 1; i < path.length - 2; i++) for (let k = i + 1; k < path.length - 1; k++) {
+        const delta = D(path[i - 1], path[k]) + D(path[i], path[k + 1]) - D(path[i - 1], path[i]) - D(path[k], path[k + 1]);
+        if (delta < -1e-6) { path.splice(i, k - i + 1, ...path.slice(i, k + 1).reverse()); improved = true; }
+      }
+    }
+    if (loop) path.pop();
+    drvEnds = { first: null, last: null, fn: '', ln: '' };
+    drvCommit(drvPlace(blocks, path));
+    drvBar();
+    pToast('🔄 המסלול נבנה מחדש (↩ בטל שינוי מחזיר)');
+  }
+
+  // ---- ✂️ cut and connect: cut the line between two stops, then tap a loose end and another loose end ----
+  function drvCutToggle() {
+    if (!drvCut.on) {
+      if (buildRouteMode) { alert('סיים או בטל תחילה את בניית המסלול על המפה'); return; }
+      if (dMapHidden) toggleDaromMap();
+      drvEndsCancel();
+      const keys = getConsecutiveBlocks().map(b => stopKeyOf(b.items[0]));
+      drvCut = { on: true, chains: [keys.slice()], hist: [], sel: null, orig: keys.slice() };
+    } else drvCut = { on: false, chains: [], hist: [], sel: null, orig: [] };
+    const b = document.getElementById('drvCutBtn'); if (b) b.textContent = drvCut.on ? '✕ סיום חיתוך' : '✂️ חתוך וחבר';
+    drvBar(); renderDaromMap();
+  }
+  function drvCutPush() { drvCut.hist.push(drvCut.chains.map(c => c.slice())); }
+  function drvCutUndo() { const h = drvCut.hist.pop(); if (!h) return; drvCut.chains = h; drvCut.sel = null; drvBar(); renderDaromMap(); }
+  function drvCutLink(a, b) {
+    const ci = drvCut.chains.findIndex(c => { const i = c.indexOf(a); return i >= 0 && c[i + 1] === b; });
+    if (ci < 0) return;
+    drvCutPush();
+    const c = drvCut.chains[ci], i = c.indexOf(a);
+    drvCut.chains.splice(ci, 1, c.slice(0, i + 1), c.slice(i + 1));
+    drvCut.sel = null; drvBar(); renderDaromMap();
+  }
+  function drvCutEnd(key) {
+    if (drvCut.chains.length < 2) return;
+    if (!drvCut.sel) { drvCut.sel = key; drvBar(); renderDaromMap(); return; }
+    if (drvCut.sel === key) { drvCut.sel = null; drvBar(); renderDaromMap(); return; }
+    const chainOf = k => drvCut.chains.findIndex(c => c[0] === k || c[c.length - 1] === k);
+    const ia = chainOf(drvCut.sel), ib = chainOf(key);
+    if (ia < 0 || ib < 0) { drvCut.sel = null; return; }
+    if (ia === ib) { pToast('זה אותו חלק — בחרו קצה של חלק אחר'); return; }
+    drvCutPush();
+    let A = drvCut.chains[ia].slice(), B = drvCut.chains[ib].slice();
+    if (A[A.length - 1] !== drvCut.sel) A.reverse();
+    if (B[0] !== key) B.reverse();
+    const next = drvCut.chains.filter((_, i) => i !== ia && i !== ib);
+    next.splice(Math.min(ia, ib), 0, A.concat(B));
+    drvCut.chains = next; drvCut.sel = null; drvBar(); renderDaromMap();
+  }
+  function drvCutApply() {
+    if (drvCut.chains.length !== 1) { alert('נשארו חלקים נפרדים — חברו אותם לקו אחד'); return; }
+    let o = drvCut.chains[0].slice();
+    if (o[0] !== drvCut.orig[0] && o[o.length - 1] === drvCut.orig[0]) o.reverse();
+    const blocks = getConsecutiveBlocks();
+    const byKey = new Map(blocks.map(b => [stopKeyOf(b.items[0]), b]));
+    const ordered = o.map(k => byKey.get(k)).filter(Boolean);
+    if (ordered.length !== blocks.length) { alert('המסלול השתנה בזמן העריכה — התחילו מחדש'); drvCutToggle(); return; }
+    if (o.every((k, i) => k === drvCut.orig[i])) { pToast('הסדר לא השתנה'); drvCutToggle(); return; }
+    const freeNew = ordered.filter(b => !drvIsDone(b));
+    drvCut = { on: false, chains: [], hist: [], sel: null, orig: [] };
+    const bt = document.getElementById('drvCutBtn'); if (bt) bt.textContent = '✂️ חתוך וחבר';
+    drvCommit(drvPlace(blocks, freeNew));
+    drvBar();
+    pToast('✂️ המסלול חובר מחדש (↩ בטל שינוי מחזיר)');
+  }
+  function drvCutDraw() {
+    if (!drvCut.on || !dMap || !dLine) return;
+    dLine.clearLayers();
+    const blocks = getConsecutiveBlocks();
+    const base = blocks.map((b, i) => resolveCoords(b.address, b.items[0].stop || (i + 1), b.items[0]));
+    const sp = spreadOverlappingStopCoords(base);
+    const pos = new Map(); blocks.forEach((b, i) => pos.set(stopKeyOf(b.items[0]), sp[i]));
+    const COL = ['#2563eb', '#db2777', '#16a34a', '#f59e0b', '#7c3aed', '#0891b2', '#dc2626', '#65a30d'];
+    drvCut.chains.forEach((c, ci) => {
+      const col = COL[ci % COL.length], pts = c.map(k => pos.get(k)).filter(Boolean);
+      if (pts.length >= 2) dLine.addLayer(L.polyline(pts, { color: col, weight: 5, opacity: 0.85, interactive: false }));
+      for (let i = 0; i < c.length - 1; i++) {
+        const A = pos.get(c[i]), B = pos.get(c[i + 1]); if (!A || !B) continue;
+        const mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+        const m = L.marker(mid, { icon: L.divIcon({ className: '', html: '<div class="cut-scissor">✂️</div>', iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 800 });
+        const a = c[i], b = c[i + 1];
+        m.on('click', ev => { if (ev && ev.originalEvent) ev.originalEvent.stopPropagation(); drvCutLink(a, b); });
+        dLine.addLayer(m);
+      }
+      if (drvCut.chains.length > 1) [c[0], c[c.length - 1]].forEach(k => {
+        const p = pos.get(k); if (!p) return;
+        const sel = drvCut.sel === k;
+        const m = L.marker(p, { icon: L.divIcon({ className: '', html: `<div class="cut-end${sel ? ' sel' : ''}"></div>`, iconSize: [26, 26], iconAnchor: [13, 13] }), zIndexOffset: 900 });
+        m.on('click', ev => { if (ev && ev.originalEvent) ev.originalEvent.stopPropagation(); drvCutEnd(k); });
+        dLine.addLayer(m);
+      });
+    });
+  }
+
   function toggleDaromMap() {
     if (buildRouteMode) {
       alert('סיים או בטל תחילה את בניית המסלול על המפה');
@@ -8962,6 +9172,7 @@
 
     document.getElementById('undoOptBtn').style.display = 'inline-block';
     applyBlocks(orderedGroups);
+    try { drvQueueOrder(); } catch (e) {}
   }
 
   function renderDaromMap() {
@@ -9096,6 +9307,8 @@
           <div class="mm-btns">
             ${phBtn}
             <button type="button" class="mm-b" style="background:#ede9fe;color:#5b21b6" onclick="jumpStop('${sample.id}')">🔢 סדר</button>
+            <button type="button" class="mm-b" style="background:#dcfce7;color:#166534" onclick="drvSetEnd('first','${sample.id}')">🚩 ראשונה</button>
+            <button type="button" class="mm-b" style="background:#e5e7eb;color:#111827" onclick="drvSetEnd('last','${sample.id}')">🏁 אחרונה</button>
             <button type="button" class="mm-b" style="background:#fef3c7;color:#92400e" onclick="promptSearchFixPinLocation('${encAddr}')">🎯 תקן מיקום</button>
           </div>
         </div>`;
@@ -9119,6 +9332,7 @@
       }
     }
 
+    try { drvCutDraw(); } catch (e) {}
     if (firstInit && dBoundsPts.length) setTimeout(fitDaromMap, 80);
   }
 
@@ -9381,6 +9595,16 @@
     if (!groupItems.length) return;
     const delIds = new Set(groupItems.map(x => x.id));
     if (removeFromMyList) {
+      // v42.5: the station gives the point to the other driver; here it turns into a grey card "⇄ to <name>"
+      try {
+        const to = selectedTransferDriver;
+        drvPush('drv_xfer', { d: (groupItems[0].driver || currentDriverName || '').trim(), to, date: PHOTO_UPLOAD.date || '', items: groupItems.map(x => ({ o: x.order || '', a: x.address })) });
+        groupItems.forEach(x => MOVED_ITEMS.push({ id: x.id, order: x.order, client: x.client, branch: x.branch, address: x.address, city: x.city, stop: 999, notes: x.notes, movedTo: to }));
+        const mk = 'yuro_drv_xfer_' + (PHOTO_UPLOAD.date || '') + '_' + currentDriverName;
+        const mm = JSON.parse(localStorage.getItem(mk) || '{}') || {};
+        groupItems.forEach(x => { mm[(x.order || '') + '|' + x.address] = to; });
+        localStorage.setItem(mk, JSON.stringify(mm));
+      } catch (e) {}
       previousItemsSnapshot = JSON.parse(JSON.stringify(items));
       items = items.filter(x => !delIds.has(x.id));
       renumberStops();
@@ -10559,6 +10783,10 @@
       };
     });
     // v40.8: points the dispatcher gave to another driver: only a grey card with the address and the name
+    try {
+      const mm = JSON.parse(localStorage.getItem('yuro_drv_xfer_' + (dm ? date : '') + '_' + drv) || '{}') || {};
+      fromLink.forEach(it => { const t = mm[(it.order || '') + '|' + it.address]; if (t && !it.movedTo) it.movedTo = t; });
+    } catch (e) {}
     MOVED_ITEMS = fromLink.filter(it => it.movedTo).map(it => ({ id: it.id, order: it.order, client: it.client, branch: it.branch, address: it.address, city: it.city, stop: 999, notes: it.notes, movedTo: it.movedTo }));
     fromLink = fromLink.filter(it => !it.movedTo);
     INITIAL_ITEMS = fromLink.map(it => { const c = Object.assign({}, it); delete c.cartonsFromLink; return c; });
