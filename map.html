@@ -185,15 +185,61 @@
 
   // ---- network --------------------------------------------------------------------------
   function getJson(q) { return fetch(BASE + '?' + q).then(function (r) { return r.json(); }); }
+
+  // ---- instant (optimistic) changes: the phone map changes at once, the station applies it in the background
+  var OPTQ = [];
+  function findG(p) {
+    var id = p && ((p.items && p.items[0] && p.items[0].id) || p.id); if (id == null) return null;
+    for (var i = 0; i < GROUPS.length; i++) for (var j = 0; j < GROUPS[i].items.length; j++) if (GROUPS[i].items[j].id === id) return GROUPS[i];
+    return null;
+  }
+  function lineOf(g) { return GROUPS.filter(function (x) { return x.d === g.d && !x.black && x.kav === g.kav; }).sort(function (a, b) { return (parseFloat(a.s) || 0) - (parseFloat(b.s) || 0); }); }
+  function renum(list) { list.forEach(function (x, i) { x.s = i + 1; }); }
+  function optApply(kind, p) {
+    var g = findG(p);
+    if (kind === 'job_add') {
+      var c = DRV[p.d] || { bg: '#cbd5e1', fg: '#000' }, mx = 0;
+      GROUPS.forEach(function (x) { if (x.d === p.d && !x.black) mx = Math.max(mx, parseFloat(x.s) || 0); });
+      GROUPS.push({ d: p.d, s: mx + 1, kav: '', lat: p.lat, lng: p.lng, ex: 1, bg: c.bg, fg: c.fg, black: false, st: '', tom: false, items: [{ id: 'tmp' + Date.now(), cl: p.cl, o: p.o, br: '', a: p.a, ci: p.ci, ph: p.ph, nt: p.nt, pk: p.pk, q: p.q, pr: p.price }] });
+      return true;
+    }
+    if (!g) return false;
+    if (kind === 'first' || kind === 'last') {
+      var l = lineOf(g), k = l.indexOf(g); if (k < 0) return false;
+      l.splice(k, 1); if (kind === 'first') l.unshift(g); else l.push(g); renum(l); return true;
+    }
+    if (kind === 'reverse') {
+      var r;
+      if (p._seq) { r = lineOf(g).sort(function (a, b) { return p._seq.indexOf(a.items[0].id) - p._seq.indexOf(b.items[0].id); }); }
+      else { r = lineOf(g).reverse(); p._seq = r.map(function (x) { return x.items[0].id; }); }
+      renum(r); return true;
+    }
+    if (kind === 'retwh') { g.st = p.on ? 'ret' : ''; return true; }
+    if (kind === 'carry') { if (p._want == null) p._want = !g.tom; g.tom = p._want; return true; }
+    if (kind === 'xfer') {
+      var c2 = DRV[p.to] || { bg: '#cbd5e1', fg: '#000' }, m2 = 0;
+      GROUPS.forEach(function (x) { if (x.d === p.to && !x.black) m2 = Math.max(m2, parseFloat(x.s) || 0); });
+      g.d = p.to; g.bg = c2.bg; g.fg = c2.fg; g.s = m2 + 1; return true;
+    }
+    if (kind === 'del') { GROUPS.splice(GROUPS.indexOf(g), 1); return true; }
+    if (kind === 'edit') {
+      var it = null; g.items.forEach(function (x) { if (x.id === p.id) it = x; });
+      if (it && p.f) Object.keys(p.f).forEach(function (k2) { it[k2] = p.f[k2]; }); return true;
+    }
+    return false;
+  }
+  function optRefresh() { renderChips(); renderPins(); }
   function postEdit(kind, payload, label, gk) {
+    var changed = false; try { changed = optApply(kind, payload); } catch (e) {}
+    if (changed) { closeSheet(); optRefresh(); }
     return fetch(BASE, { method: 'POST', body: JSON.stringify({ type: 'map_edit', vk: VK, kind: kind, payload: payload }) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        if (!j || !j.ok) { toast('השליחה נכשלה: ' + ((j && j.error) || '')); return null; }
-        var p = pend(); p.push({ id: j.id, kind: kind, label: label || kind, gk: gk || '', at: Date.now(), st: 'pending' }); savePend(p);
-        toast('✓ נשלח — ממתין להחלה בתחנה'); renderPins(); if (SEL) openSheet(SEL);
+        if (!j || !j.ok) { toast('השליחה נכשלה: ' + ((j && j.error) || '')); load(false); return null; }
+        OPTQ.push({ id: j.id, kind: kind, payload: payload }); var p = pend(); p.push({ id: j.id, kind: kind, label: label || kind, gk: gk || '', at: Date.now(), st: 'pending' }); savePend(p);
+        toast('✓ נשלח — ממתין להחלה בתחנה'); renderPins();
         return j.id;
-      })['catch'](function () { toast('אין חיבור לשרת'); return null; });
+      })['catch'](function () { toast('אין חיבור לשרת'); load(false); return null; });
   }
   function pollStatus() {
     var p = pend().filter(function (x) { return x.st === 'pending'; });
@@ -202,7 +248,7 @@
       if (!j || !j.ok) return;
       var all = pend(), ch = false;
       (j.items || []).forEach(function (it) { all.forEach(function (x) { if (x.id === it.id && it.st && it.st !== 'pending' && x.st !== it.st) { x.st = it.st; x.note = it.note || ''; ch = true; } }); });
-      if (ch) { savePend(all); renderPins(); if (SEL) openSheet(SEL); }
+      if (ch) { savePend(all); setTimeout(function () { load(false); }, 8000); setTimeout(function () { load(false); }, 25000); renderPins(); }
     })['catch'](function () {});
   }
   function gkOf(g) { return g.d + '|' + g.s + '|' + (g.items[0] ? g.items[0].o + '|' + g.items[0].a : ''); }
@@ -218,6 +264,9 @@
       SNAP = d; GROUPS = d.groups || []; DRV = {}; (d.drivers || []).forEach(function (x) { DRV[x.n] = x; });
       var t = new Date(j.at || d.at || 0);
       $('info').textContent = (d.desk || d.date || '') + ' • ' + GROUPS.length + ' נק׳ • ' + (isNaN(t) ? '' : t.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }));
+      var pn = {}; pend().forEach(function (x) { if (x.st === 'pending') pn[x.id] = 1; });
+      OPTQ = OPTQ.filter(function (o) { return pn[o.id]; });
+      OPTQ.forEach(function (o) { try { optApply(o.kind, o.payload); } catch (e) {} });
       renderChips(); renderPins(); if (first) fit();
     })['catch'](function () { showMsg('אין חיבור לשרת'); });
   }
@@ -305,11 +354,10 @@
       h += '<div class="pendbox' + cls + '">' + esc(x.label) + ' — ' + esc(t) + '</div>';
     });
     h += '<div class="mm-tools">'
-      + '<button data-k="reverse" title="הפוך סדר הקו">⇅</button>'
-      + '<button data-k="first" title="נקודה ראשונה">🚩</button>'
-      + '<button data-k="last" title="נקודה אחרונה">🏁</button>'
       + '<button data-k="retwh" title="חזרה למחסן" class="' + (g.st === 'ret' ? 'on' : '') + '">↩️</button>'
       + '<button data-k="carry" title="העבר למחר" class="' + (g.tom ? 'on' : '') + '">⏭️</button>'
+      + '<button data-k="first" title="נקודה ראשונה">🚩</button>'
+      + '<button data-k="last" title="נקודה אחרונה">🏁</button>'
       + '<button data-k="xfer" title="העבר לנהג אחר">⇄</button>'
       + '<button data-k="edit" title="עריכת פרטים">✏️</button>'
       + '<button data-k="del" class="del-x" title="מחק את הכתובת">✕</button></div>';
