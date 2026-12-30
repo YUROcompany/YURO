@@ -675,8 +675,7 @@
       h += '<div class="pendbox' + cls + '">' + esc(x.label) + ' — ' + esc(t) + '</div>';
     });
     h += '<div class="mm-tools">'
-      + '<button data-k="retwh" title="חזרה למחסן" class="' + (g.st === 'ret' ? 'on' : '') + '">↩️</button>'
-      + '<button data-k="carry" title="העבר למחר" class="' + (g.tom ? 'on' : '') + '">⏭️</button>'
+      + '<button data-k="ret" title="הזמנה חוזרת" class="' + ((g.st === 'ret' || g.tom) ? 'on' : '') + '" style="color:#dc2626;border:1.5px solid #fca5a5;background:#fffafa">' + '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto;transform:scaleY(-1);pointer-events:none"><path d="M9 4 4 9l5 5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H10"/></svg>' + '</button>'
       + '<button data-k="first" title="נקודה ראשונה">🚩</button>'
       + '<button data-k="last" title="נקודה אחרונה">🏁</button>'
       + '<button data-k="xfer" title="העבר לנהג אחר">⇄</button>'
@@ -705,11 +704,36 @@
     if (k === 'reverse') return postEdit('reverse', { d: g.d, kav: g.kav, items: items }, '⇅ הפוך סדר הקו', gk);
     if (k === 'first') return postEdit('first', { d: g.d, items: items }, '🚩 נקודה ראשונה', gk);
     if (k === 'last') return postEdit('last', { d: g.d, items: items }, '🏁 נקודה אחרונה', gk);
-    if (k === 'carry') return postEdit('carry', { d: g.d, items: items }, '⏭️ העבר למחר', gk);
-    if (k === 'retwh') return postEdit('retwh', { d: g.d, items: items, on: g.st !== 'ret' }, '↩️ חזרה למחסן', gk);
+    if (k === 'ret') return askReason(g, function (mode, r) {
+      if (mode === 'tom') { if (g.st === 'ret') postEdit('retwh', { d: g.d, items: items, on: false }, '↩️ חזרה למחסן', gk); if (!g.tom) postEdit('carry', { d: g.d, items: items, reason: r }, '⏭️ העבר למחר', gk); }
+      else if (mode === 'wh') { if (g.tom) postEdit('carry', { d: g.d, items: items }, '⏭️ בטל העברה למחר', gk); postEdit('retwh', { d: g.d, items: items, on: true, reason: r }, '↩️ חזרה למחסן', gk); }
+      else if (mode === 'clr') { if (g.st === 'ret') postEdit('retwh', { d: g.d, items: items, on: false }, '↩️ ביטול חזרה', gk); if (g.tom) postEdit('carry', { d: g.d, items: items }, '⏭️ בטל העברה למחר', gk); }
+    });
     if (k === 'del') { if (!confirm('למחוק את הכתובת?\n' + a)) return; return postEdit('del', { d: g.d, items: items }, '✕ מחיקת כתובת', gk); }
     if (k === 'xfer') return openXfer(g);
     if (k === 'edit') return openEdit(g);
+  }
+  function askReason(g, cb) {
+    var old = document.getElementById('rsnBox'); if (old) old.remove();
+    var was = g.st === 'ret' || g.tom;
+    var b = document.createElement('div'); b.id = 'rsnBox';
+    b.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl;font-family:inherit';
+    b.innerHTML = '<div style="background:#fff;border-radius:14px;padding:14px;width:100%;max-width:360px;box-shadow:0 10px 30px rgba(0,0,0,.35)">'
+      + '<input type="text" id="rsnInp" placeholder="כתוב סיבת החזרה..." style="width:100%;box-sizing:border-box;padding:11px;border:1.5px solid #dc2626;border-radius:10px;font-size:16px;font-family:inherit">'
+      + '<div style="display:flex;gap:6px;margin-top:8px">'
+      + '<button type="button" id="rsnTom" style="flex:1.2;height:42px;background:#f97316;color:#fff;border:0;border-radius:8px;font-size:15px;font-weight:800;font-family:inherit;white-space:nowrap">⏭ למחר</button>'
+      + '<button type="button" id="rsnWh" style="flex:1;height:42px;background:#dc2626;color:#fff;border:0;border-radius:8px;font-size:15px;font-weight:800;font-family:inherit">חוזר למחסן</button>'
+      + '<button type="button" id="rsnX" style="width:44px;height:42px;background:#f3f4f6;color:#4b5563;border:1px solid #d1d5db;border-radius:8px;font-size:16px;font-weight:700">✕</button></div></div>';
+    document.body.appendChild(b);
+    function close() { b.remove(); document.removeEventListener('keydown', onKey, true); }
+    function val() { return document.getElementById('rsnInp').value.trim(); }
+    function onKey(ev) { if (ev.key === 'Escape') { ev.stopPropagation(); close(); } else if (ev.key === 'Enter') { ev.preventDefault(); var v = val(); close(); cb('wh', v); } }
+    document.addEventListener('keydown', onKey, true);
+    document.getElementById('rsnTom').onclick = function () { var v = val(); close(); cb('tom', v); };
+    document.getElementById('rsnWh').onclick = function () { var v = val(); close(); cb('wh', v); };
+    document.getElementById('rsnX').onclick = function () { close(); if (was) cb('clr', ''); };
+    b.addEventListener('click', function (ev) { if (ev.target === b) close(); });
+    setTimeout(function () { var i = document.getElementById('rsnInp'); if (i) i.focus(); }, 60);
   }
   function openXfer(g) {
     var h = ''; Object.keys(DRV).forEach(function (d) { if (d === g.d) return; var c = DRV[d]; h += '<button class="chip" data-d="' + esc(d) + '" style="background:' + c.bg + ';color:' + c.fg + ';font-size:18px;padding:9px 16px">' + esc(d) + '</button>'; });

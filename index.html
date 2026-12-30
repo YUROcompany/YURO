@@ -390,6 +390,7 @@
   .mm-tools { display: flex; gap: 6px; margin-top: 8px; direction: ltr; }
   .mm-tool { flex: 1; border: 0; background: #eef2f7; border-radius: 10px; padding: 11px 0; font-size: 21px; line-height: 1; font-family: inherit; min-width: 0; }
   .mm-tool:active { background: #cbd5e1; }
+  .mm-tool.mm-ret { background: #fffafa; border: 1.5px solid #fca5a5; color: #dc2626; padding: 8px 0; }
   .mm-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 12px; color: #5f6368; direction: ltr; }
   .mm-b { border: 0; background: #16a34a; color: #fff; padding: 6px 10px; border-radius: 8px; font-weight: 800; font-size: 13px; font-family: inherit; }
   #daromMap.dmap-full { position: fixed !important; inset: 0; width: 100vw !important; height: 100vh !important; height: 100dvh !important; z-index: 2147482000 !important; border-radius: 0; border: 0; }
@@ -7985,6 +7986,43 @@
     }
   }
 
+  // v46: the red arrow of the map card opens the same window as the client card: reason (optional) + [⏭ למחר] [חוזר למחסן] [✕]
+  function drvReasonAsk(id) {
+    const sibs = getCardSiblingItems(id);
+    if (!sibs.length) return;
+    if (sibs.some(x => { const e = getEntry(x.id); return e.status === 'done' && (e.lockedDone || (e.podCount || 0) > 0); })) { alert('🔒 נקודה זו ננעלה סופית לאחר צילום וסימון "בוצע".'); return; }
+    const old = document.getElementById('drvReasonBox'); if (old) old.remove();
+    const wasRet = sibs.some(x => getEntry(x.id).status === 'returned');
+    const prev = (sibs.map(x => (getEntry(x.id).comment || '').trim()).find(Boolean) || '');
+    const box = document.createElement('div');
+    box.id = 'drvReasonBox';
+    box.style.cssText = 'position:fixed;inset:0;z-index:2147483200;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl;font-family:inherit';
+    box.innerHTML = `<div style="background:#fff;border-radius:14px;padding:14px;width:100%;max-width:360px;box-shadow:0 10px 30px rgba(0,0,0,.35)">
+      <input type="text" id="drvReasonInp" value="${escapeHtml(prev)}" placeholder="כתוב סיבת החזרה..." style="width:100%;box-sizing:border-box;padding:11px;border:1.5px solid #dc2626;border-radius:10px;font-size:16px;font-family:inherit">
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <button type="button" id="drvReasonTom" style="flex:1.2;height:42px;background:#f97316;color:#fff;border:0;border-radius:8px;font-size:15px;font-weight:800;font-family:inherit;white-space:nowrap">⏭ למחר</button>
+        <button type="button" id="drvReasonWh" style="flex:1;height:42px;background:#dc2626;color:#fff;border:0;border-radius:8px;font-size:15px;font-weight:800;font-family:inherit">חוזר למחסן</button>
+        <button type="button" id="drvReasonX" style="width:44px;height:42px;background:#f3f4f6;color:#4b5563;border:1px solid #d1d5db;border-radius:8px;font-size:16px;font-weight:700">✕</button>
+      </div></div>`;
+    document.body.appendChild(box);
+    const close = () => { box.remove(); document.removeEventListener('keydown', onKey, true); };
+    const onKey = (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); close(); } else if (ev.key === 'Enter') { ev.preventDefault(); save(false); } };
+    const save = (tomorrow) => {
+      const v = document.getElementById('drvReasonInp').value.trim();
+      sibs.forEach(x => { const e = getEntry(x.id); e.status = 'returned'; e.tomorrow = !!tomorrow; e.comment = v; });
+      activeEditorId = null;
+      close();
+      try { if (dMap) dMap.closePopup(); } catch (e) {}
+      saveAll(); renderAll();
+    };
+    document.addEventListener('keydown', onKey, true);
+    document.getElementById('drvReasonTom').onclick = () => save(true);
+    document.getElementById('drvReasonWh').onclick = () => save(false);
+    document.getElementById('drvReasonX').onclick = () => { close(); if (wasRet) { try { if (dMap) dMap.closePopup(); } catch (e) {} clearReturn(id); } };
+    box.addEventListener('click', ev => { if (ev.target === box) close(); });
+    setTimeout(() => { const i = document.getElementById('drvReasonInp'); if (i) { i.focus(); i.select(); } }, 60);
+  }
+
   function openEditor(id) {
     activeEditorId = id;
     renderAll();
@@ -9553,9 +9591,12 @@
         const stBadge = anyCarry ? '<span class="d-st carry">⏭</span>' : (anyRet ? '<span class="d-st ret">↩</span>' : '');
 
         const approxCls = (isExactGps(grp.address) || matchKnownIsraeliLandmark(grp.address, sample.branch, sample.city)) ? '' : ' approx-pin';
+        // v46: the pin wears the driver's colour from the dispatcher (the row's own colour first); done / returned keep green / red
+        const pinBg = (sample.rbg || (DRV_PAL && DRV_PAL.bg) || ''), pinFg = (sample.rfg || (DRV_PAL && DRV_PAL.fg) || '#000000');
+        const pinStyle = (!cls && pinBg) ? ` style="background:${pinBg};color:${pinFg}"` : '';
         const icon = L.divIcon({
           className: '',
-          html: `<div class="d-pin ${cls}${approxCls}">${sample.stop}${stBadge}</div>`,
+          html: `<div class="d-pin ${cls}${approxCls}"${pinStyle}>${sample.stop}${stBadge}</div>`,
           iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14]
         });
 
@@ -9600,7 +9641,7 @@
           <div class="mm-titlerow"><div class="mm-title">${escapeHtml(grp.address)}</div><button type="button" class="mm-copy" onclick="dmmCopy(this)" data-t="${escapeHtml(grp.address)}">📋 העתק</button></div>
           ${pager}${orderSecs}
           <div class="mm-tools">
-            ${tb('↩️', 'חזרה למחסן', `clickReturn('${sample.id}')`)}${tb('⏭️', 'העבר למחר', `carryTomorrow('${sample.id}')`)}${tb('🚩', 'נקודה ראשונה', `drvSetEnd('first','${sample.id}')`)}${tb('🏁', 'נקודה אחרונה', `drvSetEnd('last','${sample.id}')`)}${allDoneNow ? '' : tb('⇄', 'העבר לנהג אחר', `openTransferDriverModal('${sample.id}')`)}${tb('✏️', 'בקשת עריכת פרטים', `drvEditOpen('${sample.id}')`)}
+            <button type="button" class="mm-tool mm-ret" title="הזמנה חוזרת" onclick="drvReasonAsk('${sample.id}')"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto;transform:scaleY(-1);pointer-events:none"><path d="M9 4 4 9l5 5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H10"/></svg></button>${tb('🚩', 'נקודה ראשונה', `drvSetEnd('first','${sample.id}')`)}${tb('🏁', 'נקודה אחרונה', `drvSetEnd('last','${sample.id}')`)}${allDoneNow ? '' : tb('⇄', 'העבר לנהג אחר', `openTransferDriverModal('${sample.id}')`)}${tb('✏️', 'בקשת עריכת פרטים', `drvEditOpen('${sample.id}')`)}
           </div>
           <div class="mm-foot"><span>📍 ${Number(coords[0]).toFixed(5)}, ${Number(coords[1]).toFixed(5)}</span>${isManual ? '<span>תוקן ידנית ✋</span>' : ''}</div>
         </div>`;
@@ -9620,7 +9661,7 @@
       });
 
       if (pathPts.length >= 2) {
-        dLine.addLayer(L.polyline(pathPts, { color: '#db2777', weight: 3.8, opacity: 0.75 }));
+        dLine.addLayer(L.polyline(pathPts, { color: (DRV_PAL && DRV_PAL.bg) || '#db2777', weight: 3.8, opacity: 0.75 }));
       }
     }
 
@@ -9633,7 +9674,7 @@
   // ============================================================================
   let COMPANY_DRIVERS = ['ניקיטה', 'סלבה', 'מיכאל', 'פבל', 'יאיר', 'יורי', 'אולג'];
   let routeStarted = localStorage.getItem(ROUTE_STARTED_KEY) === '1';
-  let topPanelPeekOpen = true;
+  let topPanelPeekOpen = false;   // v46: closed by default
   let leftHandedMode = localStorage.getItem(HAND_MODE_KEY) === 'left';
   let currentDriverName = localStorage.getItem(DRIVER_NAME_KEY) || 'יורי';
   let lockedCardId = null;
