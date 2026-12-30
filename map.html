@@ -35,6 +35,26 @@
   @keyframes pO { 0%,100% { box-shadow: 0 0 0 0 rgba(234,106,0,.0), 0 2px 6px rgba(0,0,0,.42); } 50% { box-shadow: 0 0 0 7px rgba(234,106,0,.75), 0 2px 6px rgba(0,0,0,.42); } }
   @keyframes pT { 0%,100% { box-shadow: 0 0 0 0 rgba(8,145,178,.0), 0 2px 6px rgba(0,0,0,.42); } 50% { box-shadow: 0 0 0 7px rgba(8,145,178,.75), 0 2px 6px rgba(0,0,0,.42); } }
   .pin-arrow { display: block; margin-top: 1px; }
+  .pin-time { position: absolute; left: 50%; bottom: 100%; margin-bottom: 7px; transform: translateX(-50%); white-space: nowrap; direction: rtl; padding: 1px 8px; border-radius: 7px; font: 800 13px Calibri, Carlito, 'Segoe UI', Arial, sans-serif; color: #fff; z-index: 700; pointer-events: none; box-shadow: 0 2px 5px rgba(0,0,0,.45); animation: tnBlink 1.1s ease-in-out infinite; }
+  .pin-time.o { background: #ea6a00; }
+  .pin-time.t { background: #0891b2; }
+  @keyframes tnBlink { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+  .mm-card { direction: ltr; text-align: left; color: #202124; min-width: 262px; max-width: 300px; box-sizing: border-box; font-family: Calibri, Carlito, 'Segoe UI', Arial, sans-serif; }
+  .mm-titlerow { display: flex; align-items: flex-start; gap: 6px; margin: 0 22px 8px 0; direction: ltr; }
+  .mm-title { font-size: 16px; font-weight: 700; line-height: 1.25; direction: rtl; text-align: left; flex: 0 1 auto; }
+  .mm-copy { border: 0; background: #e2e8f0; border-radius: 8px; padding: 3px 7px; font-size: 13px; font-weight: 800; flex: 0 0 auto; font-family: inherit; }
+  .mm-tbl { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.3; table-layout: fixed; }
+  .mm-tbl th { width: 96px; font-weight: 700; text-align: left; direction: rtl; white-space: nowrap; padding: 2px 8px 2px 0; vertical-align: top; }
+  .mm-tbl td { padding: 2px 0; color: #3c4043; direction: rtl; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  .mm-empty { color: #9aa0a6; }
+  .mm-pager { direction: rtl; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 6px; font-size: 15px; color: #5f6368; }
+  .mm-pager button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #dadce0; background: #fff; font-size: 18px; line-height: 1; padding: 0; }
+  .mm-tools { display: flex; gap: 2px; justify-content: flex-end; margin-top: 8px; }
+  .mm-tools button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: transparent; font-size: 19px; }
+  .mm-tools button.on { background: #ede9fe; }
+  .mm-tools .del-x { color: #dc2626; font-weight: 900; }
+  .mm-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 12px; color: #5f6368; }
+  .leaflet-popup-content { margin: 12px 14px 10px 14px; }
   .sheet { position: absolute; z-index: 1500; left: 0; right: 0; bottom: 0; max-height: 78vh; overflow: auto; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 -4px 18px rgba(0,0,0,.4); padding: 10px 12px 14px; display: none; direction: rtl; }
   .sheet .x { position: absolute; top: 8px; right: 10px; border: 0; background: #f1f5f9; border-radius: 50%; width: 34px; height: 34px; font-size: 18px; font-weight: 900; }
   .ttl { display: flex; gap: 8px; align-items: center; margin: 2px 44px 6px 0; }
@@ -47,7 +67,7 @@
   .item b { color: #0f172a; }
   .item .nt { margin-top: 4px; padding: 4px 7px; background: #fff; color: #dc2626; border: 1px solid #fecaca; border-radius: 7px; font-weight: 800; }
   .item a { color: #1d4ed8; font-weight: 800; text-decoration: none; }
-  .tools { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .tools { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; direction: ltr; }
   .tools button { flex: 1 1 auto; min-width: 44px; height: 44px; border: 0; border-radius: 10px; background: #e2e8f0; font-size: 21px; }
   .tools button.on { background: #7c3aed; color: #fff; }
   .tools button.red { background: #fee2e2; }
@@ -97,7 +117,6 @@
 <div id="toast"></div>
 <div id="msg"></div>
 
-<div class="sheet" id="sheet"></div>
 
 <div class="modal" id="searchModal"><div class="card">
   <h3><span>🔍 חיפוש כתובת</span><button class="mini" onclick="closeModal('searchModal')">✕</button></h3>
@@ -206,7 +225,7 @@
   // ---- map ------------------------------------------------------------------------------
   function initMap() {
     map = L.map('map', { zoomControl: false, attributionControl: false }).setView([32.08, 34.85], 9);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+    L.tileLayer('https://{s}.google.com/vt/lyrs=m&hl=iw&gl=IL&x={x}&y={y}&z={z}', { maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'] }).addTo(map);
     layer = L.layerGroup().addTo(map); lines = L.layerGroup().addTo(map);
     map.on('click', function () { if (!seq.on) closeSheet(); });
   }
@@ -234,7 +253,8 @@
     var bg = g.black ? '#000' : g.bg, fg = g.black ? '#fff' : g.fg;
     var label = seq.on && seq.list.indexOf(g) >= 0 ? (seq.list.indexOf(g) + 1) : esc(g.s);
     var arrow = g.black ? '<svg class="pin-arrow" width="15" height="10" viewBox="0 0 15 10"><path d="M1.5 5h11M8.5 1.3 12.7 5 8.5 8.7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '';
-    return '<div class="' + cls + '" style="background:' + bg + ';color:' + fg + '">' + label + arrow + '</div>';
+    var tl = g.tim ? '<span class="pin-time ' + esc(g.tim.k) + '">' + esc(g.tim.t) + '</span>' : '';
+    return '<div class="' + cls + '" style="background:' + bg + ';color:' + fg + '">' + label + arrow + tl + '</div>';
   }
   function renderPins() {
     if (!map) return;
@@ -255,54 +275,60 @@
     if (seq.on) $('seqInfo').textContent = 'נבחרו ' + seq.list.length;
   }
 
-  // ---- point card -----------------------------------------------------------------------
+  // ---- point card (a popup over the pin, like the station) ---------------------------------
+  var POP = null, CUR = 0;
   function onPin(g) {
     if (seq.on) { var i = seq.list.indexOf(g); if (i >= 0) seq.list.splice(i, 1); else seq.list.push(g); renderPins(); return; }
     SEL = g; renderPins(); openSheet(g);
   }
-  function closeSheet() { SEL = null; $('sheet').style.display = 'none'; renderPins(); }
+  function closeSheet() { SEL = null; if (POP && map) { try { map.closePopup(POP); } catch (e) {} } POP = null; }
   function ids(g) { return g.items.map(function (x) { return { id: x.id, o: x.o, a: x.a }; }); }
+  function row(l, v, ltr) { var e = v === '' || v == null; return '<tr><th>' + l + '</th><td' + (ltr ? ' style="direction:ltr;text-align:left"' : '') + '>' + (e ? '<span class="mm-empty">לא צוין</span>' : esc(v)) + '</td></tr>'; }
   function openSheet(g) {
+    CUR = 0;
     var c = DRV[g.d] || { bg: '#cbd5e1', fg: '#000' };
-    var h = '<button class="x" onclick="window.__close()">✕</button>';
-    h += '<div class="ttl"><div class="num" style="background:' + (g.black ? '#000' : g.bg) + ';color:' + (g.black ? '#fff' : g.fg) + '">' + esc(g.s) + '</div><div class="addr" id="addrTxt">' + esc(g.items[0] ? g.items[0].a : '') + '</div><button class="mini" id="cpy">📋 העתק</button></div>';
-    h += '<div class="sub">' + esc(g.items[0] ? g.items[0].ci : '') + ' • <span style="background:' + c.bg + ';color:' + c.fg + ';padding:1px 8px;border-radius:9px;font-weight:900">' + esc(g.d) + (g.kav != null ? ' · קו ' + esc(g.kav) : '') + '</span>' + (g.ex ? '' : ' • <span style="color:#b45309">📍 מיקום משוער</span>') + '</div>';
+    var h = '<div class="mm-card">';
+    h += '<div class="mm-titlerow"><div class="mm-title" id="addrTxt">' + esc(g.items[0] ? g.items[0].a : '') + '</div><button type="button" class="mm-copy" data-k="cpy">📋 העתק</button></div>';
     if (g.tim) h += '<div class="tim" style="background:' + (g.tim.k === 'o' ? '#ea6a00' : '#0891b2') + '">⏰ ' + esc(g.tim.t) + '</div>';
     if (g.st === 'done') h += '<div class="pendbox ok">✓ הנהג סימן נמסר</div>';
     if (g.st === 'ret') h += '<div class="pendbox" style="background:#ede9fe;border-color:#7c3aed">↩ הנהג החזיר / חזרה למחסן</div>';
-    g.items.forEach(function (it) {
-      h += '<div class="item">';
-      if (it.cl) h += '<div><b>לקוח:</b> ' + esc(it.cl) + '</div>';
-      if (it.o) h += '<div><b>הזמנה:</b> <span dir="ltr">' + esc(it.o) + '</span></div>';
-      if (it.br) h += '<div><b>סניף:</b> ' + esc(it.br) + '</div>';
-      if (it.ph) h += '<div><b>טלפון:</b> <a href="tel:' + esc(it.ph) + '" dir="ltr">' + esc(it.ph) + '</a></div>';
-      if (it.pk || it.q) h += '<div><b>אריזה:</b> ' + esc(it.pk) + ' × ' + esc(it.q) + '</div>';
-      if (it.az) h += '<div><b>אזור:</b> ' + esc(it.az) + '</div>';
-      if (it.pr) h += '<div><b>מחיר:</b> ' + esc(it.pr) + ' ₪</div>';
-      if (it.nt) h += '<div class="nt">' + esc(it.nt) + '</div>';
-      h += '</div>';
+    if (g.items.length > 1) h += '<div class="mm-pager"><button type="button" data-k="pg-1">‹</button><span>הזמנה <b id="pgN">1</b> מתוך ' + g.items.length + '</span><button type="button" data-k="pg1">›</button></div>';
+    g.items.forEach(function (it, oi) {
+      h += '<div class="mm-order" data-oi="' + oi + '" style="' + (oi ? 'display:none' : '') + '"><table class="mm-tbl">'
+        + row('לקוח', it.cl) + row('הזמנה', it.o, 1) + row('שם סניף', it.br) + row('סדר עצירה', g.s) + row('עיר', it.ci)
+        + row('טלפון', it.ph, 1) + row('הערות להזמנה', it.nt) + row('גורם אירוז', it.pk) + row('כמות', it.q) + row('אזור', it.az) + row('שם נהג', g.d) + row('קו חלוקה', g.kav)
+        + (it.pr ? row('מחיר', it.pr + ' ₪') : '') + '</table></div>';
     });
     pendFor(g).forEach(function (x) {
       var cls = x.st === 'pending' ? '' : (x.st === 'ok' ? ' ok' : ' bad');
       var t = x.st === 'pending' ? '⏳ ממתין להחלה בתחנה' : (x.st === 'ok' ? '✓ הוחל בתחנה' : '✗ לא הוחל' + (x.note ? ': ' + x.note : ''));
       h += '<div class="pendbox' + cls + '">' + esc(x.label) + ' — ' + esc(t) + '</div>';
     });
-    h += '<div class="tools">'
+    h += '<div class="mm-tools">'
       + '<button data-k="reverse" title="הפוך סדר הקו">⇅</button>'
       + '<button data-k="first" title="נקודה ראשונה">🚩</button>'
       + '<button data-k="last" title="נקודה אחרונה">🏁</button>'
-      + '<button data-k="carry" title="העבר למחר">⏭️</button>'
-      + '<button data-k="retwh" title="חזרה למחסן">↩️</button>'
+      + '<button data-k="retwh" title="חזרה למחסן" class="' + (g.st === 'ret' ? 'on' : '') + '">↩️</button>'
+      + '<button data-k="carry" title="העבר למחר" class="' + (g.tom ? 'on' : '') + '">⏭️</button>'
       + '<button data-k="xfer" title="העבר לנהג אחר">⇄</button>'
       + '<button data-k="edit" title="עריכת פרטים">✏️</button>'
-      + '<button data-k="del" class="red" title="מחק את הכתובת">✕</button></div>';
-    var q = encodeURIComponent((g.items[0] ? g.items[0].a : '') + ' ' + (g.items[0] ? g.items[0].ci : ''));
-    var ll = g.lat + ',' + g.lng;
-    h += '<div class="nav"><a style="background:#33ccff;color:#052c47" href="https://waze.com/ul?ll=' + ll + '&navigate=yes">🧭 Waze</a><a style="background:#e0f2fe;color:#0c4a6e" href="https://www.google.com/maps/dir/?api=1&destination=' + ll + '">🗺️ Google</a></div>';
-    h += '<div class="mode">מצב מנהל — השינויים מוחלים בתחנה</div>';
-    var sh = $('sheet'); sh.innerHTML = h; sh.style.display = 'block';
-    $('cpy').onclick = function () { var t = $('addrTxt').textContent; try { navigator.clipboard.writeText(t).then(function () { toast('📋 הכתובת הועתקה'); }); } catch (e) { toast('העתקה לא נתמכת'); } };
-    Array.prototype.forEach.call(sh.querySelectorAll('.tools button'), function (b) { b.onclick = function () { act(b.getAttribute('data-k'), g); }; });
+      + '<button data-k="del" class="del-x" title="מחק את הכתובת">✕</button></div>';
+    h += '<div class="mm-foot"><span>' + (g.ex ? '📡 לפי חיפוש' : '⚠️ משוער') + '</span><span style="color:#7c3aed;font-weight:800">מצב מנהל — מוחל בתחנה</span></div></div>';
+    if (POP && map) { try { map.closePopup(POP); } catch (e) {} }
+    POP = L.popup({ maxWidth: 320, minWidth: 280, autoPanPadding: [10, 90], closeButton: true }).setLatLng([g.lat, g.lng]).setContent(h);
+    POP.openOn(map);
+    var el = POP.getElement ? POP.getElement() : null;
+    if (POP.on) POP.on('remove', function () { if (SEL === g) { SEL = null; renderPins(); } });
+    if (!el) return;
+    Array.prototype.forEach.call(el.querySelectorAll('[data-k]'), function (b) {
+      b.onclick = function (ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        var k = b.getAttribute('data-k');
+        if (k === 'cpy') { var t = (el.querySelector('#addrTxt') || {}).textContent || ''; try { navigator.clipboard.writeText(t).then(function () { toast('📋 הכתובת הועתקה'); }); } catch (e) { toast('העתקה לא נתמכת'); } return; }
+        if (k === 'pg-1' || k === 'pg1') { CUR = (CUR + (k === 'pg1' ? 1 : -1) + g.items.length) % g.items.length; Array.prototype.forEach.call(el.querySelectorAll('.mm-order'), function (o) { o.style.display = (+o.getAttribute('data-oi') === CUR) ? '' : 'none'; }); var n = el.querySelector('#pgN'); if (n) n.textContent = CUR + 1; return; }
+        act(k, g);
+      };
+    });
   }
   window.__close = closeSheet;
   function act(k, g) {
@@ -323,7 +349,7 @@
   }
   var EF = [['a', 'כתובת', 'full'], ['ci', 'עיר'], ['ph', 'טלפון'], ['cl', 'שם לקוח'], ['br', 'סניף'], ['pk', 'אריזה'], ['q', 'כמות'], ['nt', 'הערות', 'full']];
   function openEdit(g) {
-    var it = g.items[0]; if (!it) return;
+    var it = g.items[CUR] || g.items[0]; if (!it) return;
     var h = ''; EF.forEach(function (f) { h += '<div class="' + (f[2] || '') + '"><label class="l">' + f[1] + '</label><input class="i" data-f="' + f[0] + '" value="' + esc(it[f[0]]) + '"></div>'; });
     $('editGrid').innerHTML = h; $('eErr').textContent = ''; openModal('editModal');
     $('eSave').onclick = function () {

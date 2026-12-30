@@ -17,7 +17,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v42.2)</title>
+<title>מסלול נהג — YURO (v42.3)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -3068,6 +3068,14 @@
  .ergo-addr-top .stop-badge-btn{font-size:24px!important;min-width:40px!important;height:40px!important;padding:0 5px!important;line-height:1}
  .ergo-branch-line{font-size:16px!important;font-weight:800!important;color:#1e293b!important;padding:1px 8px!important;line-height:1.25!important;border-radius:6px!important}
  .stop-card.done .ergo-branch-line{color:#166534!important}
+</style><style>
+ /* v42.3: bigger agents panel, one row per agent, no client chip */
+ .agents-panel{gap:6px!important;padding:7px 9px!important}
+ .agent-row{font-size:17px!important;gap:6px!important;flex-wrap:nowrap!important}
+ .agent-client{display:none!important}
+ .agent-name{font-size:17px!important;flex:1 1 0!important;min-width:0}
+ .agent-call{font-size:17px!important;padding:8px 9px!important;border-radius:9px!important;flex:none}
+ .agent-wa{font-size:18px!important;padding:8px 9px!important;border-radius:9px!important;flex:none}
 </style></head>
 <body>
   <div class="ios-tip" id="iosTip">
@@ -10406,8 +10414,7 @@
       if (list.length > 1) L.polyline(list.map(p => [p.la, p.lo]), { color: list[0].cc, weight: 3, opacity: 0.7 }).addTo(g);
       list.forEach(p => {
         const ic = L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: `<div style="width:28px;height:28px;border-radius:50%;background:${p.cc};color:${p.cf};border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;">${esc(p.s)}</div>` });
-        const nav = `https://www.google.com/maps/dir/?api=1&destination=${p.la},${p.lo}&travelmode=driving`;
-        L.marker([p.la, p.lo], { icon: ic }).bindPopup(`<div style="direction:rtl;font-weight:800;min-width:170px;">${esc(p.s)}. ${esc(p.a)}${p.c ? ', ' + esc(p.c) : ''}<div style="font-size:13px;color:#475569;margin-top:3px;">${esc(p.dn)}${p.l ? ' • קו ' + esc(p.l) : ''}${p.k ? ' • ' + esc(p.k) : ''}${p.o ? '<br>הזמנה ' + esc(p.o) : ''}</div><a href="${nav}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;padding:5px 10px;background:#16a34a;color:#fff;border-radius:8px;text-decoration:none;">🧭 ניווט</a></div>`).addTo(g);
+        L.marker([p.la, p.lo], { icon: ic }).bindPopup(`<div style="direction:rtl;font-weight:800;min-width:170px;">${esc(p.s)}. ${esc(p.a)}${p.c ? ', ' + esc(p.c) : ''}<div style="font-size:13px;color:#475569;margin-top:3px;">${esc(p.dn)}${p.l ? ' • קו ' + esc(p.l) : ''}${p.k ? ' • ' + esc(p.k) : ''}${p.o ? '<br>הזמנה ' + esc(p.o) : ''}</div></div>`).addTo(g);
       });
       groups[n] = g; g.addTo(map);
     });
