@@ -3076,6 +3076,16 @@
   .eta-pill b { font-size: 16px; font-weight: 900; }
   .eta-pill small { font-size: 10.5px; font-weight: 800; color: #8a6a00; }
   .stop-card.done .eta-pill, .stop-card.returned .eta-pill { opacity: .45; }
+
+  /* v46: always-open compact button panel (3 per row) */
+  #mainTopBar .full-top-content { display:block !important; margin-top:0; padding-top:6px; border-top:none; }
+  #mainTopBar .stats-row { flex-direction:column; gap:6px; margin-bottom:0; }
+  #mainTopBar .badges-wrap { flex-wrap:nowrap; gap:6px; }
+  #mainTopBar .badges-wrap .stat-pill { flex:1; justify-content:center; min-height:32px; padding:4px 6px; font-size:13px; border-radius:10px; }
+  #topCtrlGrid { display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  #topCtrlGrid .ctrl-btn { min-height:38px !important; height:auto; padding:4px 3px !important; font-size:12.5px !important; line-height:1.2; border-radius:10px; white-space:normal; width:auto; grid-column:auto !important; }
+  #mainTopBar .front-row { display:flex; gap:6px; margin-top:6px; }
+  #mainTopBar .front-row .stat-pill { flex:1; justify-content:center; min-height:30px; padding:3px 6px; font-size:12.5px; }
 </style>
   <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -3117,7 +3127,7 @@
   <div class="top-bar collapsed-bar" id="mainTopBar">
 
     <!-- Always-Visible Compact Strip: Tap badges or "▾ תפריט" anytime to expand / collapse -->
-    <div class="collapsed-mini-row" id="collapsedMiniRow">
+    <div class="collapsed-mini-row" id="collapsedMiniRow" style="display:none">
       <div class="mini-badges" onclick="toggleTopPanelPeek()" style="cursor:pointer;" title="לחץ לפתיחה או כיווץ של הפאנל העליון">
         <span class="stat-pill pill-done" id="miniDoneCount">✓ 0</span>
         <span class="stat-pill pill-ret" id="miniRetCount">↩ 0</span>
@@ -3130,13 +3140,6 @@
       </div>
     </div>
 
-    <!-- v39.6: orders list + cartons counter are on the front strip (always visible) -->
-    <div class="front-row" id="frontRow">
-      <button type="button" class="ctrl-btn orders-list-btn" onclick="openOrdersChecklistModal()">📋 רשימת הזמנות</button>
-      <button type="button" class="ctrl-btn carton-scan-btn" onclick="openCartonScannerModal()">📷 סרוק קרטון</button>
-      <span class="stat-pill pill-cartons" id="totalCartonsPill" onclick="setFilter('missing_cartons')" title="לחץ כדי להציג רק כתובות שחסרים להן קרטונים שטרם מוספרו">📦 קרטונים מוספרו: 0 / 38</span>
-    </div>
-
     <!-- Expandable Top Drawer with Large, Finger-Friendly 2-Column Buttons -->
     <div class="full-top-content" id="fullTopContent">
       <div class="stats-row">
@@ -3144,27 +3147,33 @@
           <span class="stat-pill pill-done" id="doneCount">✓ בוצעו: 0</span>
           <span class="stat-pill pill-ret" id="retCount">↩ חוזרים: 0</span>
           <span class="stat-pill pill-rem" id="remCount">נותרו: 38 / 38</span>
-          <span class="stat-pill pill-manifest" id="manifestCount" onclick="setFilter('unmarked_manifest')" title="לחץ לסינון הזמנות שטרם סומנו במניפסט">📋 מניפסט: 0 / 38</span>
         </div>
-        <div class="controls">
+        <div class="controls" id="topCtrlGrid">
+          <button type="button" class="ctrl-btn orders-list-btn" onclick="openOrdersChecklistModal()">📋 רשימת הזמנות</button>
+          <button type="button" class="ctrl-btn carton-scan-btn" onclick="openCartonScannerModal()">📷 סרוק קרטון</button>
           <button type="button" class="ctrl-btn hand-toggle-btn" id="handModeBtn" onclick="toggleHandednessMode()" title="היפוך מראה מלא לימניים / שמאליים בלחיצה אחת">✋ ימין ↔ שמאל</button>
           <button type="button" class="ctrl-btn main-sort-btn" id="mainSortToggleBtn" onclick="toggleMainListSortMode()" title="החלפה מהירה בין סדר עצירה לסדר מניפסט">מיון: עצירה</button>
-          <button type="button" class="ctrl-btn new-ws-btn" onclick="openNewWorkspaceModal()" title="נקה שולחן עבודה וטען מניפסט חדש בצילום או מאקסל">🆕 קו חדש / מניפסט</button>
+          <button type="button" class="ctrl-btn new-ws-btn" onclick="openNewWorkspaceModal()" title="נקה שולחן עבודה וטען מניפסט חדש בצילום או מאקסל">📷 סרוק מניפסט</button>
           <button type="button" class="ctrl-btn" id="quickXlBtn" style="background:#16a34a;color:#fff;border-color:#15803d;font-weight:800" onclick="document.getElementById('quickXlInp').click()">📊 טען Excel</button>
           <input type="file" id="quickXlInp" accept=".xlsx,.xls,.csv,.tsv,.txt" style="display:none" onchange="quickExcelPick(this.files)">
           <button type="button" class="ctrl-btn add-btn" onclick="openAddModal()">➕ הוסף כתובת</button>
           <button type="button" class="ctrl-btn" onclick="drvDownloadExcel()" title="הורד את טבלת הקו כתמונה">📥 הורד טבלה</button>
-          <button type="button" class="ctrl-btn edit-btn" id="editModeBtn" onclick="toggleEditMode()">✏️ שנה סדר</button>
-          <button type="button" class="ctrl-btn" id="filterHideBtn" onclick="setFilter('hide_handled')">הסתר שטופלו</button>
-          <button type="button" class="ctrl-btn ret-filter" id="filterRetBtn" onclick="setFilter('only_returned')">רק חוזרים</button>
-          <button type="button" class="ctrl-btn restore-btn" onclick="restoreOriginalFile()" title="שחזר את המסלול המקורי מהקישור">🔄 שחזר מקור</button>
+          <button type="button" class="ctrl-btn edit-btn" id="editModeBtn" style="display:none" onclick="toggleEditMode()">✏️ שנה סדר</button>
+          <button type="button" class="ctrl-btn" id="filterHideBtn" style="display:none" onclick="setFilter('hide_handled')">הסתר שטופלו</button>
+          <button type="button" class="ctrl-btn ret-filter" id="filterRetBtn" style="display:none" onclick="setFilter('only_returned')">רק חוזרים</button>
+          <button type="button" class="ctrl-btn restore-btn" style="display:none" onclick="restoreOriginalFile()" title="שחזר את המסלול המקורי מהקישור">🔄 שחזר מקור</button>
           <button type="button" class="ctrl-btn undo-btn" id="undoOptBtn" onclick="undoLastChange()" style="display:none;">↩ בטל שינוי</button>
           <button type="button" class="ctrl-btn copy-btn" id="copyRetBtn" onclick="copyReturnedReport()" style="display:none;">📋 העתק חוזרים</button>
-          <button type="button" class="ctrl-btn reset" onclick="clearStatusesOnly()">🗑️ איפוס סימונים</button>
-          <button type="button" class="ctrl-btn span-full-row" onclick="toggleTopPanelPeek()">▲ כווץ פאנל עליון</button>
+          <button type="button" class="ctrl-btn reset" style="display:none" onclick="clearStatusesOnly()">🗑️ איפוס סימונים</button>
         </div>
       </div>
     </div>
+    <!-- v39.6: orders list + cartons counter are on the front strip (always visible) -->
+    <div class="front-row" id="frontRow">
+      <span class="stat-pill pill-cartons" id="totalCartonsPill" onclick="setFilter('missing_cartons')" title="לחץ כדי להציג רק כתובות שחסרים להן קרטונים שטרם מוספרו">📦 קרטונים מוספרו: 0 / 38</span>
+      <span class="stat-pill pill-manifest" id="manifestCount" onclick="setFilter('unmarked_manifest')" title="לחץ לסינון הזמנות שטרם סומנו במניפסט">📋 מניפסט: 0 / 38</span>
+    </div>
+
     <div class="progress-track">
       <div class="progress-done" id="progressDone"></div>
       <div class="progress-ret" id="progressRet"></div>
@@ -5809,7 +5818,7 @@
 
   function showRemainingStopsFromFinish() {
     closeFinishRouteModal();
-    if (filterMode !== 'hide_handled') setFilter('hide_handled');
+    // v46: handled points always stay in view (no hiding)
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -9666,7 +9675,7 @@
     if (!bar) return;
 
     // Panel is ALWAYS collapsible (collapsed by default, opens when user taps "▾ תפריט", closes on "▲ סגור")
-    const isCollapsed = !topPanelPeekOpen;
+    const isCollapsed = false;   // v46: the button panel is always open
     bar.classList.toggle('collapsed-bar', isCollapsed);
 
     if (playBtn) {
@@ -9701,14 +9710,8 @@
     syncTopBarCollapseUI();
   }
 
-  // Auto-collapse expanded top panel when scrolling down the route or tapping outside
-  window.addEventListener('scroll', () => {
-    if (topPanelPeekOpen && Math.abs((window.scrollY || 0) - topBarOpenedAtScrollY) > 45) {
-      topPanelPeekOpen = false;
-      syncTopBarCollapseUI();
-    }
-  }, { passive: true });
-
+  // v46: the opened menu panel is taller than a phone screen - scrolling to reach its buttons used to close it (it looked like "the menu does not open").
+  // Now it closes only with «▲ סגור», a tap outside of it, or when a button inside it is used.
   document.addEventListener('click', (ev) => {
     if (!topPanelPeekOpen) return;
     const bar = document.getElementById('mainTopBar');
