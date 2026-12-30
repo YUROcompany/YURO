@@ -17,7 +17,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v42.5)</title>
+<title>מסלול נהג — YURO (v42.6)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -8911,7 +8911,22 @@
     if (drvEnds.first && drvEnds.last) drvBuildAuto();
     else pToast(kind === 'first' ? '🚩 ראשונה נבחרה — עכשיו בחרו 🏁 אחרונה' : '🏁 אחרונה נבחרה — עכשיו בחרו 🚩 ראשונה');
   }
-  function drvBuildAuto() {
+  let drvBuilding = false;
+  async function drvBuildAuto() {
+    if (drvBuilding) return;
+    drvBuilding = true;
+    try {
+      // exact places first, otherwise the line zigzags between town centres
+      let t0 = Date.now();
+      while (geocodeInProgress && Date.now() - t0 < 30000) await new Promise(r => setTimeout(r, 400));
+      const need = () => getConsecutiveBlocks().filter(b => !drvIsDone(b) && !isExactGps(b.address));
+      if (need().length) { pToast('⚡ ממקם את הנקודות במדויק לפני בניית המסלול...'); await geocodeAllMissingAddresses(false); }
+      const rest = need().length;
+      if (rest) pToast(`⚠️ ${rest} נקודות עדיין משוערות — המסלול עלול להיות פחות מדויק`);
+      drvBuildAutoNow();
+    } finally { drvBuilding = false; }
+  }
+  function drvBuildAutoNow() {
     const blocks = getConsecutiveBlocks();
     const free = blocks.filter(b => !drvIsDone(b));
     const start = free.find(b => stopKeyOf(b.items[0]) === drvEnds.first), end = free.find(b => stopKeyOf(b.items[0]) === drvEnds.last);
