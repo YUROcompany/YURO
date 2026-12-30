@@ -111,6 +111,7 @@
     <button class="tb" id="btnSearch">🔍 חיפוש כתובת</button>
     <button class="tb" id="btnBuild">🧱 בניית קו</button>
     <button class="tb" id="btnCut">✂️ חתוך וחבר</button>
+    <button class="tb" id="btnXl">📊 קובץ</button><input type="file" id="xlInp" accept=".xlsx,.xls,.csv,.tsv,.txt" style="display:none">
     <button class="tb" id="btnLines">〰️</button>
     <button class="tb" id="btnRefresh">⟳</button>
     <span style="flex:1"></span>
@@ -260,6 +261,7 @@
   }
   function optRefresh() { renderChips(); renderPins(); }
   function postEdit(kind, payload, label, gk) {
+    if (CUR_WS === -1) { toast('הקובץ עדיין ממתין לתחנה — אחרי שהיא תעבד אותו אפשר לערוך'); return Promise.resolve(null); }
     if (IDX && CUR_WS && payload && payload.ws == null) payload.ws = CUR_WS;
     var changed = false; try { changed = optApply(kind, payload); } catch (e) {}
     if (changed) { closeSheet(); optRefresh(); }
@@ -279,7 +281,7 @@
       if (!j || !j.ok) return;
       var all = pend(), ch = false;
       (j.items || []).forEach(function (it) { all.forEach(function (x) { if (x.id === it.id && it.st && it.st !== 'pending' && x.st !== it.st) { x.st = it.st; x.note = it.note || ''; ch = true; } }); });
-      if (ch) { savePend(all); setTimeout(function () { load(false); loadIdx(); }, 8000); setTimeout(function () { load(false); loadIdx(); }, 25000); renderPins(); renderWs(); }
+      if (ch) { savePend(all); setTimeout(function () { load(false); loadIdx(); }, 8000); setTimeout(function () { load(false); loadIdx(); }, 25000); renderPins(); renderWs(); localDone(); }
     })['catch'](function () {});
   }
   function gkOf(g) { return g.d + '|' + g.s + '|' + (g.items[0] ? g.items[0].o + '|' + g.items[0].a : ''); }
@@ -287,6 +289,7 @@
 
   // ---- load -----------------------------------------------------------------------------
   function load(first) {
+    if (CUR_WS === -1 && LOCAL) return;
     if (!SID || !VK) { showMsg('הקישור אינו תקין.<br>בקשו קישור חדש מהתחנה (📲 מפה לטלפון).'); return; }
     var q = 'action=snap_get&vk=' + encodeURIComponent(VK) + (WANT ? '&date=' + encodeURIComponent(WANT) : '');
     if (IDX && CUR_WS) q = 'action=snap_get&vk=' + encodeURIComponent(VK) + '&key=ws' + CUR_WS;
@@ -305,6 +308,209 @@
     })['catch'](function () { showMsg('אין חיבור לשרת'); });
   }
 
+
+  // ---- 📊 a raw Excel loaded on the phone: formatted + placed on the map here at once; the station gets the file too and makes the same desk with its own pipeline ----
+  var XL_CITIES = {"אשדוד": [31.8044, 34.6553], "אשקלון": [31.6688, 34.5743], "באר שבע": [31.253, 34.7915], "נתיבות": [31.4222, 34.5885], "שדרות": [31.525, 34.5969], "אופקים": [31.3141, 34.6203], "קרית גת": [31.61, 34.7642], "גן יבנה": [31.7873, 34.7063], "יבנה": [31.8781, 34.7398], "בני עיש": [31.7844, 34.741], "קיבוץ חצור": [31.7712, 34.7214], "רהט": [31.3954, 34.7542], "עומר": [31.2683, 34.8492], "מיתר": [31.3275, 34.9392], "שגב שלום": [31.1994, 34.8397], "צומת שוקת": [31.3164, 34.8967], "מבקיעים": [31.6384, 34.5794], "בת הדר": [31.6578, 34.5956], "זיקים": [31.6083, 34.5219], "ניצן": [31.741, 34.6331], "חלץ": [31.5947, 34.6461], "תימורים": [31.7161, 34.7628], "דביר": [31.4086, 34.8197], "מעגלים": [31.4422, 34.5997], "יכיני": [31.4883, 34.5958], "דימונה": [31.0697, 35.0333], "ערד": [31.2588, 35.2128], "ירוחם": [30.9881, 34.9311], "מצפה רמון": [30.6094, 34.8011], "אילת": [29.5577, 34.9519], "רחובות": [31.8928, 34.8113], "נס ציונה": [31.9293, 34.7987], "קרית עקרון": [31.8601, 34.8214], "מזכרת בתיה": [31.8536, 34.8436], "גדרה": [31.8146, 34.7797], "באר יעקב": [31.9406, 34.8389], "ראשון לציון": [31.973, 34.7925], "חולון": [32.0158, 34.7874], "בת ים": [32.0132, 34.748], "אזור": [32.0242, 34.8063], "בית דגן": [32.0019, 34.8297], "כפר חבד": [31.9889, 34.8519], "חמד": [32.0075, 34.8439], "צפריה": [31.9961, 34.8586], "רמלה": [31.9282, 34.8656], "לוד": [31.9514, 34.8881], "שוהם": [31.9986, 34.9456], "מודיעין": [31.8969, 35.0104], "מודיעין עילית": [31.9333, 35.0417], "עזריה": [31.8831, 34.9092], "בית שמש": [31.747, 34.9881], "רמת בית שמש": [31.7145, 34.9878], "צור הדסה": [31.7192, 35.0975], "נווה אילן": [31.8078, 35.075], "קרית ענבים": [31.8103, 35.1183], "קרית יערים": [31.8028, 35.0989], "הר אדר": [31.8272, 35.1308], "מבשרת ציון": [31.8022, 35.1572], "ירושלים": [31.7683, 35.2137], "מעלה אדומים": [31.7772, 35.2981], "קיבוץ כפר עציון": [31.6486, 35.1156], "ביתר עילית": [31.6978, 35.1156], "אפרת": [31.6542, 35.1497], "תל אביב - יפו": [32.0853, 34.7818], "תל אביב": [32.0853, 34.7818], "רמת גן": [32.0684, 34.8248], "גבעתיים": [32.0722, 34.8089], "בני ברק": [32.0849, 34.8352], "אור יהודה": [32.0294, 34.8578], "יהוד": [32.0333, 34.8881], "סביון": [32.0478, 34.8772], "קרית אונו": [32.0622, 34.8592], "גני תקווה": [32.06, 34.8731], "גבעת שמואל": [32.0781, 34.8481], "פתח תקווה": [32.0871, 34.8875], "נחלים": [32.0611, 34.9122], "אלעד": [32.0519, 34.9511], "ראש העין": [32.0956, 34.9567], "כפר קאסם": [32.1142, 34.9761], "אורנית": [32.1292, 34.9911], "קרני שומרון": [32.1728, 35.0975], "קרית נטפים": [32.1158, 35.0694], "אריאל": [32.1047, 35.1844], "גלגוליה": [32.1544, 34.9542], "הוד השרון": [32.15, 34.8883], "כפר סבא": [32.175, 34.9069], "רעננה": [32.1844, 34.8708], "הרצליה": [32.1663, 34.8433], "גליל ים": [32.1572, 34.8253], "כפר שמריהו": [32.1881, 34.8253], "רמת השרון": [32.1461, 34.8394], "געש": [32.2281, 34.8303], "טירה": [32.2342, 34.9503], "טייבה": [32.2661, 35.0081], "צור יצחק": [32.2403, 35.0061], "משמרת": [32.2381, 34.9222], "תל מונד": [32.25, 34.9172], "קדימה-צורן": [32.2792, 34.9161], "אבן יהודה": [32.2703, 34.8875], "פרדסיה": [32.3053, 34.9092], "כפר יונה": [32.3169, 34.9353], "צומת תנובות": [32.315, 34.9822], "בית יצחק-שער חפר": [32.3272, 34.8903], "משמר השרון": [32.3572, 34.9011], "נתניה": [32.3215, 34.8532], "חדרה": [32.434, 34.9197], "קיסריה": [32.5, 34.9042], "אור עקיבא": [32.5069, 34.9203], "פרדס חנה": [32.4731, 34.9772], "חריש": [32.4589, 35.0458], "ברטעה": [32.4761, 35.0861], "כפר קרע": [32.505, 35.055], "באקה אל גרביה": [32.4181, 35.0403], "אום אל פאחם": [32.5172, 35.1536], "בנימינה": [32.5222, 34.9461], "זכרון יעקב": [32.5708, 34.9531], "עתלית": [32.6872, 34.9392], "טירת כרמל": [32.7603, 34.9719], "עספיא": [32.7019, 35.0681], "דלית אל כרמל": [32.6939, 35.0469], "חיפה": [32.794, 34.9896], "נשר": [32.77, 35.0394], "רכסים": [32.7492, 35.1011], "קרית טבעון": [32.7231, 35.1272], "יקנעם": [32.6592, 35.105], "יקנעם מושבה": [32.6681, 35.1072], "קרית אתא": [32.8064, 35.1031], "קרית ביאליק": [32.8331, 35.0853], "קרית מוצקין": [32.8372, 35.0761], "קרית ים": [32.8492, 35.0689], "עכו": [32.9278, 35.0817], "נהריה": [33.0058, 35.0981], "שפרעם": [32.8053, 35.1711], "טמרה": [32.8531, 35.1972], "כפר מנדא": [32.8111, 35.2581], "ירכא": [32.9531, 35.1992], "מגדל תפן": [32.9772, 35.2761], "מעלות-תרשיחא": [33.0153, 35.2728], "כרמיאל": [32.9192, 35.2961], "מגאר": [32.8889, 35.4072], "עפולה": [32.6078, 35.2892], "מגדל העמק": [32.675, 35.2411], "יפיע": [32.6861, 35.2742], "נצרת": [32.7, 35.3033], "נוף הגליל": [32.705, 35.325], "כפר כנא": [32.7472, 35.3419], "דבוריה": [32.6917, 35.3711], "קיבוץ עין דור": [32.6558, 35.4178], "כפר תבור": [32.6872, 35.4203], "רמת צבי": [32.5922, 35.4303], "בית שאן": [32.4972, 35.4972], "קיבוץ שדה אליהו": [32.4411, 35.5131], "טבריה": [32.7922, 35.5311], "צפת": [32.9646, 35.496], "ראש פינה": [32.9697, 35.5422], "חצור הגלילית": [32.9819, 35.5447], "קרית שמונה": [33.2073, 35.5702]};
+  function xlNormCity(rawCity, rawAddr) {
+    let s = String(rawCity || '').trim().replace(/"/g, '').replace(/''/g, '"').trim();
+    const a = String(rawAddr || '').trim();
+    s = s.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+
+    if (!s && a.includes(',')) {
+      s = a.split(',').pop().trim();
+    }
+    const exactMap = {
+      'ראשל"צ': 'ראשון לציון', 'ראשלצ': 'ראשון לציון', "ראשל'צ": 'ראשון לציון',
+      'ב"ש': 'באר שבע', 'באר-שבע': 'באר שבע', "ב'ש": 'באר שבע', 'בש': 'באר שבע',
+      'פ"ת': 'פתח תקווה', 'פתח-תקוה': 'פתח תקווה', 'פתח תקוה': 'פתח תקווה',
+      'כ"ס': 'כפר סבא', 'כפ"ס': 'כפר סבא', "כ'ס": 'כפר סבא',
+      'ר"ג': 'רמת גן', 'רג': 'רמת גן',
+      'נצרת עלית': 'נוף הגליל', 'נצרת עילית': 'נוף הגליל',
+      'יקנעם עילית': 'יקנעם',
+      'מודיעין-מכבים-רעות': 'מודיעין', 'מודיעין מכבים רעות': 'מודיעין',
+      'קסריה': 'קיסריה',
+      'באקא': 'באקה אל גרביה', 'באקה': 'באקה אל גרביה',
+      'פרדס חנה כרכור': 'פרדס חנה', 'פרדס חנה-כרכור': 'פרדס חנה',
+      'יהוד-מונוסון': 'יהוד',
+      'אום אלפאחם': 'אום אל פאחם',
+      'תלפיות': 'ירושלים',
+      'תמרה': 'טמרה',
+      'סכנין': "סח'נין",
+      'מגד אל כרום': 'מגד אלכרום'
+    };
+    if (exactMap[s]) return exactMap[s];
+    if (s.includes('קניון רמלוד') || s.includes('רמלוד')) return 'רמלה';
+    if (s.includes('חבל מודיעין')) return 'חבל מודיעין';
+    if (s.includes('מרכז צים')) return 'נתיבות';
+    if (s.includes('מרכז רוגובין') || s.includes('נתניה')) return 'נתניה';
+    if (s.includes('קרית אונו') || s.includes('קריית אונו')) return 'קרית אונו';
+    if (s.includes('הרצליה')) return 'הרצליה';
+    if (s.includes('רחובות')) return 'רחובות';
+    if (s.includes('ראשון לציון') || s.includes('ראשל')) return 'ראשון לציון';
+    if (s.includes('באר שבע')) return 'באר שבע';
+    if (s.includes('פתח תקו')) return 'פתח תקווה';
+    if (s.includes('כפר סבא')) return 'כפר סבא';
+    if (s.includes('ירושלים') || s.includes('י-ם')) return 'ירושלים';
+    return s;
+  }
+
+  function xlCleanStreet(rawAddr, cityHint) {
+    let a = String(rawAddr || '').trim().replace(/"/g, '');
+    if (!a || a.toLowerCase() === 'nan' || a === 'לקוח דחוף' || a === 'רחוב ראשי') return '';
+
+    if (a.includes(',')) {
+      const parts = a.split(',');
+      const tail = parts[parts.length - 1].trim();
+      if (!cityHint || tail.includes(cityHint) || xlNormCity(tail) === cityHint) {
+        a = parts.slice(0, -1).join(' ').trim();
+      }
+    }
+
+    a = a.replace(/([א-ת])(\d)/g, '$1 $2').replace(/(\d)([א-ת])/g, '$1 $2');
+    a = a.replace(/\(?(?:^|\s)0?(?:5\d|[23489]|7\d)-?\d{7}(?=\s|$|\))/g, ' ');
+    a = a.replace(/ת\.?ד\.?\s*\d+/g, ' ');
+    a = a.replace(/(?:דירה|קומה|חנות|כניסה)\s*\d+/g, ' ');
+    a = a.replace(/(?:^|\s)ק\s*\d+\s*ד\s*\d+(?=\s|$)/g, ' ');
+    a = a.replace(/(?:^|\s)ד\s*\d+(?=\s|$)/g, ' ');
+    a = a.replace(/(^|\s)(\d{1,4})\s*[\/\-]\s*\d{1,4}(?=\s|$)/g, '$1$2');
+    a = a.replace(/\([^)]*\)/g, ' ');
+    a = a.replace(/פינת\s+.*$/g, ' ');
+    a = a.replace(/שכ'?\s+\S+(?:\s+\S+)?/g, ' ');
+    a = a.replace(/(?:^|\s)י-ם(?=\s|$|,)/g, ' ');
+    a = a.replace(/^(?:רחוב|רח\.?|רח')\s+/g, '');
+
+    a = a
+      .replace(/עליאזר/g, 'אליעזר')
+      .replace(/שרןו/g, 'שרון')
+      .replace(/(^|\s|\.)לןי(?=\s|$)/g, '$1לוי')
+      .replace(/יהושוע/g, 'יהושע')
+      .replace(/פייר קינג/g, 'פייר קניג')
+      .replace(/(?:^|\s)שד'?\s+/g, 'שדרות ')
+      .replace(/הרב משאש שלום/g, 'הרב שלום משאש');
+
+    if (cityHint && a.endsWith(cityHint)) {
+      a = a.slice(0, a.length - cityHint.length).trim();
+    }
+    return a.replace(/\s+/g, ' ').replace(/^[-:\s]+|[-:\s]+$/g, '').trim();
+  }
+
+
+  var LOCAL = null, LPAL = [['#FFC000', '#000'], ['#92D050', '#000'], ['#00B0F0', '#000'], ['#FF99CC', '#000'], ['#7030A0', '#fff'], ['#FF6600', '#000'], ['#00B050', '#fff'], ['#C00000', '#fff']];
+  function xlLib() {
+    return new Promise(function (res, rej) {
+      if (window.XLSX) return res();
+      var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+      s.onload = function () { res(); }; s.onerror = function () { rej(new Error('לא הצלחתי לטעון את קורא ה-Excel (אין אינטרנט?)')); };
+      document.head.appendChild(s);
+    });
+  }
+  function xlRead(file) {
+    return xlLib().then(function () {
+      return new Promise(function (res, rej) {
+        var fr = new FileReader();
+        fr.onload = function () { try { var wb = XLSX.read(new Uint8Array(fr.result), { type: 'array' }); res(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' })); } catch (e) { rej(e); } };
+        fr.onerror = function () { rej(new Error('הקובץ לא נקרא')); }; fr.readAsArrayBuffer(file);
+      });
+    });
+  }
+  function xlParse(objs) {
+    var out = [];
+    objs.forEach(function (obj, idx) {
+      var keys = Object.keys(obj);
+      var pick = function (pats) { for (var i = 0; i < pats.length; i++) { var p = pats[i], k = keys.filter(function (x) { return x.trim().indexOf(p) >= 0 && (p.indexOf('הערות') >= 0 || x.indexOf('הערות') < 0); })[0]; if (k && String(obj[k]).trim() !== '') return String(obj[k]).trim(); } return ''; };
+      var exact = function (nms) { for (var i = 0; i < nms.length; i++) { var k = keys.filter(function (x) { return x.trim() === nms[i]; })[0]; if (k && String(obj[k]).trim() !== '') return String(obj[k]).trim(); } return ''; };
+      var cl = exact(['לקוח', 'שם לקוח']) || pick(['לקוח']), o = exact(['הזמנה', 'מספר הזמנה']) || pick(['הזמנה', 'Order']), br = exact(['שם סניף', 'סניף']);
+      var addr = pick(['כתובת', 'רחוב']), city0 = pick(['עיר', 'יישוב']), ph = pick(['טלפון', 'נייד', 'Phone']), nt = pick(['הערות להזמנה', 'הערות']);
+      var pk = pick(['גורם אירוז', 'אריזה']).toUpperCase(), q = parseInt(pick(['כמות']), 10) || 0, az = exact(['אזור', 'עלות']) || pick(['אזור', 'עלות']);
+      var kav = String(parseInt(exact(['קו חלוקה', 'מספר קו', 'קו']) || pick(['קו חלוקה', 'מספר קו']), 10) || 0);
+      if (!addr && !city0 && !o && !br) return;
+      var city = xlNormCity(city0, addr), st = xlCleanStreet(addr, city), full = st && city && st.indexOf(city) < 0 ? st + ', ' + city : (st || city || addr);
+      var dg = ph.replace(/\D/g, ''); if (dg.length === 9 && dg.charAt(0) === '5') ph = '0' + dg.slice(0, 2) + '-' + dg.slice(2); else if (dg.length === 10 && dg.indexOf('05') === 0 && ph.indexOf('-') < 0) ph = dg.slice(0, 3) + '-' + dg.slice(3);
+      var raw = {}; keys.forEach(function (k) { raw[k] = String(obj[k]).slice(0, 200); });
+      out.push({ id: 'x_' + Date.now() + '_' + idx, cl: cl, o: o, br: br, a: full, ci: city || '', ph: ph, nt: nt, pk: pk, q: q, az: az, kav: kav, raw: raw });
+    });
+    return out;
+  }
+  function xlMerge(list) {
+    var m = {}, res = [];
+    list.forEach(function (r) {
+      var carton = r.pk === 'CARTON' || r.pk === 'CARTON_EX';
+      if (carton && String(r.nt).indexOf('איסוף') < 0) { var k = [r.kav, r.br, r.a, r.ci, r.ph].join('|'); if (m[k]) { m[k].q += r.q; if (r.nt && String(m[k].nt).indexOf(r.nt) < 0) m[k].nt = m[k].nt ? m[k].nt + ' | ' + r.nt : r.nt; return; } m[k] = r; }
+      res.push(r);
+    });
+    return res;
+  }
+  function xlGeocode(addrs) {
+    var uniq = addrs.filter(function (a, i) { return a && addrs.indexOf(a) === i; }), got = {}, chain = Promise.resolve();
+    for (var i = 0; i < uniq.length; i += 30) (function (part) {
+      chain = chain.then(function () {
+        toast('📍 ממקם כתובות… ' + Math.min(uniq.length, Object.keys(got).length + part.length) + '/' + uniq.length);
+        return fetch(BASE, { method: 'POST', body: JSON.stringify({ type: 'geocode', vk: VK, list: part.map(function (a) { return { a: a }; }) }) }).then(function (r) { return r.json(); }).then(function (j) {
+          if (j && j.ok && j.res) j.res.forEach(function (x) { var r0 = x.r && x.r[0]; if (r0) got[x.a] = [r0.lat, r0.lng]; });
+        })['catch'](function () {});
+      });
+    })(uniq.slice(i, i + 30));
+    return chain.then(function () { return got; });
+  }
+  function xlDist(a, b) { var R = 6371, p = Math.PI / 180, dl = (b[0] - a[0]) * p, dg = (b[1] - a[1]) * p, x = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a[0] * p) * Math.cos(b[0] * p) * Math.sin(dg / 2) * Math.sin(dg / 2); return 2 * R * Math.asin(Math.sqrt(x)); }
+  function xlCircle(pts) {   // circle from the Ashdod warehouse: nearest neighbour + 2-opt
+    var WH = XL_CITIES['אשדוד'] || [31.8044, 34.6553], left = pts.slice(), path = [], cur = WH;
+    while (left.length) { var bi = 0, bd = Infinity; for (var i = 0; i < left.length; i++) { var d = xlDist(cur, left[i].c); if (d < bd) { bd = d; bi = i; } } var m = left.splice(bi, 1)[0]; path.push(m); cur = m.c; }
+    var P = function (x) { return (x === -1 || x === path.length) ? WH : path[x].c; }, imp = true, g = 0;
+    while (imp && g++ < 60) { imp = false; for (var i2 = 0; i2 < path.length - 1; i2++) for (var k = i2 + 1; k < path.length; k++) { var dl = xlDist(P(i2 - 1), P(k)) + xlDist(P(i2), P(k + 1)) - xlDist(P(i2 - 1), P(i2)) - xlDist(P(k), P(k + 1)); if (dl < -1e-6) { var seg = path.slice(i2, k + 1).reverse(); Array.prototype.splice.apply(path, [i2, k - i2 + 1].concat(seg)); imp = true; } } }
+    if (path.length > 1 && xlDist(WH, path[0].c) > xlDist(WH, path[path.length - 1].c)) path.reverse();
+    return path;
+  }
+  function xlBuild(rows, coords, name) {
+    var lines = {}, order = []; rows.forEach(function (r) { if (!lines[r.kav]) { lines[r.kav] = []; order.push(r.kav); } lines[r.kav].push(r); });
+    order.sort(function (a, b) { return (+a || 0) - (+b || 0); });
+    var drivers = [], groups = [], jit = 0;
+    order.forEach(function (kav, li) {
+      var pal = LPAL[li % LPAL.length], dn = 'קו ' + kav, byAddr = {}, pts = [];
+      drivers.push({ n: dn, bg: pal[0], fg: pal[1], line: pal[0] });
+      lines[kav].forEach(function (r) {
+        var c = coords[r.a] || XL_CITIES[r.ci]; if (!c) c = [31.8044, 34.6553];
+        if (!coords[r.a]) { jit++; c = [c[0] + ((jit % 7) - 3) * 0.0012, c[1] + ((jit % 5) - 2) * 0.0012]; }
+        var key = r.a; if (!byAddr[key]) { byAddr[key] = { c: c, items: [] }; pts.push(byAddr[key]); }
+        byAddr[key].items.push({ id: r.id, cl: r.cl, o: r.o, br: r.br, a: r.a, ci: r.ci, ph: r.ph, nt: r.nt, pk: r.pk, q: r.q, az: r.az, pr: 0 });
+      });
+      xlCircle(pts).forEach(function (p, i) { groups.push({ d: dn, s: i + 1, kav: +kav || 0, lat: p.c[0], lng: p.c[1], ex: 1, bg: pal[0], fg: pal[1], black: 0, st: '', tom: 0, tim: null, items: p.items }); });
+    });
+    return { name: name, drivers: drivers, groups: groups };
+  }
+  function showLocal() {
+    if (!LOCAL) return;
+    CUR_WS = -1; try { sessionStorage.setItem('yuro_map_ws', '-1'); } catch (e) {}
+    closeSheet(); OPTQ = [];
+    SNAP = { drivers: LOCAL.drivers, groups: LOCAL.groups, desk: LOCAL.name }; GROUPS = LOCAL.groups; DRV = {}; LOCAL.drivers.forEach(function (x) { DRV[x.n] = x; });
+    $('msg').style.display = 'none'; $('info').textContent = '📊 ' + LOCAL.name + ' • ' + GROUPS.length + ' נק׳ • ממתין לתחנה';
+    renderChips(); renderPins(); renderWs(); fit();
+  }
+  function xlPick(file) {
+    if (!file) return;
+    toast('📊 קורא את הקובץ…');
+    xlRead(file).then(function (objs) {
+      var rows = xlMerge(xlParse(objs));
+      if (!rows.length) { toast('לא נמצאו כתובות בקובץ'); return; }
+      var name = String(file.name || 'קובץ').replace(/\.[^.]+$/, '').slice(0, 24);
+      return xlGeocode(rows.map(function (r) { return r.a; })).then(function (coords) {
+        LOCAL = xlBuild(rows, coords, name); LOCAL.cmdId = ''; showLocal();
+        toast('✓ ' + rows.length + ' שורות על המפה — שולח לתחנה');
+        return fetch(BASE, { method: 'POST', body: JSON.stringify({ type: 'map_edit', vk: VK, kind: 'ws_import', payload: { name: name, rows: rows.map(function (r) { return r.raw; }) } }) }).then(function (r) { return r.json(); }).then(function (j) {
+          if (!j || !j.ok) { toast('השליחה לתחנה נכשלה: ' + ((j && j.error) || '')); return; }
+          LOCAL.cmdId = j.id; var p = pend(); p.push({ id: j.id, kind: 'ws_import', label: '📊 קובץ', gk: '', at: Date.now(), st: 'pending' }); savePend(p); renderWs();
+        });
+      });
+    })['catch'](function (e) { toast('שגיאה בקובץ: ' + (e && e.message ? e.message : '')); });
+  }
+  function localDone() {
+    if (!LOCAL || !LOCAL.cmdId) return;
+    var x = pend().filter(function (q) { return q.id === LOCAL.cmdId; })[0];
+    if (!x || x.st === 'pending') return;
+    var nm = LOCAL.name; LOCAL = null;
+    loadIdx(function () { var w = ((IDX && IDX.desks) || []).filter(function (d) { return d.name === nm; })[0]; if (w) { CUR_WS = w.id; try { sessionStorage.setItem('yuro_map_ws', String(w.id)); } catch (e) {} load(true); renderWs(); } });
+  }
+
   // ---- desks (tabs) ----------------------------------------------------------------------
   var WSC = ['#fde68a', '#bbf7d0', '#bfdbfe', '#fbcfe8', '#ddd6fe'];
   function wsList() {
@@ -315,6 +521,7 @@
       if (o.kind === 'ws_archive' || o.kind === 'ws_delete') list = list.filter(function (w) { return w.id !== o.payload.ws; });
       if (o.kind === 'ws_new') list.push({ id: 'p' + o.id, name: o.payload.name, n: 0, pending: true });
     });
+    if (LOCAL) list.push({ id: -1, name: '📊 ' + LOCAL.name, n: LOCAL.groups.length, pending: false, local: true });
     return list;
   }
   function archList() {
@@ -329,13 +536,15 @@
     list.forEach(function (w, i) {
       var on = w.id === CUR_WS, c = WSC[i % 5];
       h += '<span class="wst' + (on ? ' on' : '') + (w.pending ? ' pw' : '') + '" data-ws="' + w.id + '" style="' + (on ? '' : 'background:' + c) + '">' + (w.pending ? '⏳ ' : '') + esc(w.name) + (w.n ? ' (' + w.n + ')' : '')
-        + (w.pending ? '' : '<button class="wx" data-a="arch" data-ws="' + w.id + '">📦</button><button class="wx" data-a="del" data-ws="' + w.id + '">✕</button>') + '</span>';
+        + (w.pending ? '' : (w.local ? '<button class="wx" data-a="droplocal" data-ws="-1">✕</button>' : '<button class="wx" data-a="arch" data-ws="' + w.id + '">📦</button><button class="wx" data-a="del" data-ws="' + w.id + '">✕</button>')) + '</span>';
     });
     h += '<button class="wsadd" id="wsAdd">＋</button><button class="wsadd" id="wsArch" style="background:#475569;font-size:15px">🗄️ ' + (archList().length || '') + '</button>';
     bar.innerHTML = h; bar.style.display = 'flex';
     Array.prototype.forEach.call(bar.querySelectorAll('.wst'), function (el) {
       el.onclick = function (ev) {
         var a = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-a'), id = Number(el.getAttribute('data-ws'));
+        if (a === 'droplocal') { ev.stopPropagation(); LOCAL = null; var rest0 = wsList(); CUR_WS = rest0.length ? rest0[0].id : 0; OPTQ = []; load(true); renderWs(); return; }
+        if (id === -1) { showLocal(); return; }
         if (a === 'arch') { ev.stopPropagation(); return wsCmd('ws_archive', { ws: id }, '📦 ארכוב שולחן'); }
         if (a === 'del') { ev.stopPropagation(); var w = wsList().filter(function (x) { return x.id === id; })[0]; if (!confirm('למחוק את השולחן "' + (w ? w.name : '') + '" לגמרי?\nאי אפשר לשחזר.')) return; return wsCmd('ws_delete', { ws: id }, '🗑 מחיקת שולחן'); }
         if (!id || id === CUR_WS) return;
@@ -645,6 +854,8 @@
     $('qInp').onkeydown = function (e) { if (e.key === 'Enter') $('qGo').onclick(); };
     $('btnBuild').onclick = function () { if (cut.on) cutEnd(); if (seq.on) seqEnd(false); else seqStart(); };
     $('btnCut').onclick = function () { if (cut.on) cutEnd(); else cutStart(); };
+    $('btnXl').onclick = function () { $('xlInp').click(); };
+    $('xlInp').onchange = function () { var f = this.files && this.files[0]; this.value = ''; xlPick(f); };
     $('cutDrv').onchange = function () { cutReset($('cutDrv').value); cutUi(); renderPins(); };
     $('cutUndo').onclick = function () { var h = cut.hist.pop(); if (!h) return; cut.chains = h; cut.sel = null; cutUi(); renderPins(); };
     $('cutDone').onclick = cutApply; $('cutCancel').onclick = cutEnd;

@@ -3150,6 +3150,8 @@
           <button type="button" class="ctrl-btn hand-toggle-btn" id="handModeBtn" onclick="toggleHandednessMode()" title="היפוך מראה מלא לימניים / שמאליים בלחיצה אחת">✋ ימין ↔ שמאל</button>
           <button type="button" class="ctrl-btn main-sort-btn" id="mainSortToggleBtn" onclick="toggleMainListSortMode()" title="החלפה מהירה בין סדר עצירה לסדר מניפסט">מיון: עצירה</button>
           <button type="button" class="ctrl-btn new-ws-btn" onclick="openNewWorkspaceModal()" title="נקה שולחן עבודה וטען מניפסט חדש בצילום או מאקסל">🆕 קו חדש / מניפסט</button>
+          <button type="button" class="ctrl-btn" id="quickXlBtn" style="background:#16a34a;color:#fff;border-color:#15803d;font-weight:800" onclick="document.getElementById('quickXlInp').click()">📊 טען Excel</button>
+          <input type="file" id="quickXlInp" accept=".xlsx,.xls,.csv,.tsv,.txt" style="display:none" onchange="quickExcelPick(this.files)">
           <button type="button" class="ctrl-btn add-btn" onclick="openAddModal()">➕ הוסף כתובת</button>
           <button type="button" class="ctrl-btn" onclick="drvDownloadExcel()" title="הורד את טבלת הקו כתמונה">📥 הורד טבלה</button>
           <button type="button" class="ctrl-btn edit-btn" id="editModeBtn" onclick="toggleEditMode()">✏️ שנה סדר</button>
@@ -8870,6 +8872,75 @@
     };
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.getElementById('drvEditBox'); if (b) b.remove(); } });
+
+  // v43.2: 📊 one button: the driver loads the dispatcher's raw Excel; the points replace the old ones (only in HIS app - the station is not touched)
+  let quickXlBusy = false;
+  function quickAskLine(lines, all) {
+    return new Promise(resolve => {
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;inset:0;z-index:2147483100;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;';
+      const cnt = l => all.filter(r => (String(r.line || '').trim() || '1') === l).length;
+      box.innerHTML = `<div style="background:#fff;border-radius:14px;padding:14px;width:100%;max-width:380px;max-height:90vh;overflow:auto;font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif">
+        <div style="font-size:18px;font-weight:800;margin-bottom:4px">איזה קו שלך?</div>
+        <div style="font-size:13px;color:#64748b;margin-bottom:10px">בקובץ יש כמה קווים — בחרו את הקו שלכם</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">${lines.map(l => `<button type="button" data-l="${escapeHtml(l)}" style="flex:1 1 40%;padding:14px 8px;border:0;border-radius:12px;background:#2563eb;color:#fff;font-size:17px;font-weight:800;font-family:inherit">קו ${escapeHtml(l)}<div style="font-size:12px;font-weight:600">${cnt(l)} נקודות</div></button>`).join('')}</div>
+        <button type="button" id="qxCancel" style="margin-top:12px;width:100%;padding:10px;border:0;border-radius:10px;background:#e5e7eb;font-size:15px;font-weight:700;font-family:inherit">ביטול</button></div>`;
+      document.body.appendChild(box);
+      const done = v => { box.remove(); document.removeEventListener('keydown', esc); resolve(v); };
+      const esc = e => { if (e.key === 'Escape') done(null); };
+      document.addEventListener('keydown', esc);
+      box.querySelectorAll('button[data-l]').forEach(b => { b.onclick = () => done(b.getAttribute('data-l')); });
+      box.querySelector('#qxCancel').onclick = () => done(null);
+      box.addEventListener('click', e => { if (e.target === box) done(null); });
+    });
+  }
+  async function quickExcelPick(fileList) {
+    if (!fileList || !fileList.length || quickXlBusy) return;
+    quickXlBusy = true;
+    try {
+      wsAllImportedExcelOrders = [];
+      await importExcelFileToWorkspace(fileList);          // the same reading / cleaning engine as the load window
+      const all = (wsAllImportedExcelOrders || []).slice();
+      if (!all.length) return;
+      const lineOf = r => String(r.line || '').trim() || '1';
+      const lines = [...new Set(all.map(lineOf))].sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0));
+      let pick = lines[0];
+      if (lines.length > 1) { pick = await quickAskLine(lines, all); if (pick == null) { wsStagedOrders = []; wsAllImportedExcelOrders = []; return; } }
+      wsStagedOrders = all.filter(r => lineOf(r) === pick).map(x => Object.assign({}, x, { driver: '' }));
+      const chk = document.getElementById('wsReplaceCurrentChk'); if (chk) chk.checked = true;
+      const li = document.getElementById('wsDefaultLineInp'); if (li) li.value = pick;
+      commitWsPreviewToRoute();                             // replaces the old points (undo: ↩ בטל שינוי), then looks for the places
+      await quickCircle();
+    } catch (e) { alert('שגיאה בטעינת הקובץ: ' + (e && e.message ? e.message : '')); }
+    finally { quickXlBusy = false; const i = document.getElementById('quickXlInp'); if (i) i.value = ''; }
+  }
+  // like the station's "סדר גאוגרפי": a circle from the Ashdod warehouse (nearest neighbour + 2-opt), nothing is sent to the station
+  async function quickCircle() {
+    await new Promise(r => setTimeout(r, 300));
+    let t0 = Date.now();
+    while (geocodeInProgress && Date.now() - t0 < 45000) await new Promise(r => setTimeout(r, 400));
+    try { if (getConsecutiveBlocks().some(b => !isExactGps(b.address))) await geocodeAllMissingAddresses(false); } catch (e) {}
+    const blocks = getConsecutiveBlocks();
+    if (blocks.length < 3) { try { fitDaromMap(); } catch (e) {} return; }
+    const WH = CITIES_COORDS['אשדוד'] || [31.8044, 34.6553];
+    const pt = new Map(); blocks.forEach((b, i) => pt.set(b, resolveCoords(b.address, b.items[0].stop || (i + 1), b.items[0])));
+    const D = (a, b) => haversineDistKm(a, b);
+    const left = blocks.slice(), path = []; let cur = WH;
+    while (left.length) { let bi = 0, bd = Infinity; left.forEach((m, i) => { const d = D(cur, pt.get(m)); if (d < bd) { bd = d; bi = i; } }); const m = left.splice(bi, 1)[0]; path.push(m); cur = pt.get(m); }
+    const P = x => (x === -1 || x === path.length) ? WH : pt.get(path[x]);       // closed tour: warehouse - stops - warehouse
+    let improved = true, guard = 0;
+    while (improved && guard++ < 80) {
+      improved = false;
+      for (let i = 0; i < path.length - 1; i++) for (let k = i + 1; k < path.length; k++) {
+        const delta = D(P(i - 1), P(k)) + D(P(i), P(k + 1)) - D(P(i - 1), P(i)) - D(P(k), P(k + 1));
+        if (delta < -1e-6) { path.splice(i, k - i + 1, ...path.slice(i, k + 1).reverse()); improved = true; }
+      }
+    }
+    if (D(WH, pt.get(path[0])) > D(WH, pt.get(path[path.length - 1]))) path.reverse();
+    applyBlocks(path);                                       // no drvCommit: the station does not get an order from here
+    try { fitDaromMap(); } catch (e) {}
+    pToast('📊 הקובץ נטען — המסלול סודר כמעגל ממחסן אשדוד');
+  }
   let drvFlushing = false, drvWarnedOld = false;
   async function drvFlush() {
     if (drvFlushing || !PHOTO_UPLOAD.url || !PHOTO_UPLOAD.tk) return;
