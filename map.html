@@ -10,7 +10,7 @@
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; width: 100%; overflow: hidden; max-width: 100vw; font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif; background: #e5e7eb; overscroll-behavior: none; }
-  #map { position: absolute; inset: 0; }
+  #map { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; background: #e5e7eb; }
   .bar { max-width: 100vw; overflow: hidden; position: absolute; z-index: 1000; left: 0; right: 0; top: 0; padding: 6px; display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
   .bar > * { pointer-events: auto; }
   .row { display: flex; gap: 5px; align-items: center; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
@@ -594,6 +594,13 @@
   function initMap() {
     map = L.map('map', { zoomControl: false, attributionControl: false }).setView([32.08, 34.85], 9);
     L.tileLayer('https://{s}.google.com/vt/lyrs=m&hl=iw&gl=IL&x={x}&y={y}&z={z}', { maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'] }).addTo(map);
+    // v46: the map always knows its real size (the address bar, rotation and a wide toolbar used to leave a grey strip with no tiles)
+    var fixSize = function () { try { map.invalidateSize({ animate: false }); } catch (e) {} };
+    window.addEventListener('resize', fixSize); window.addEventListener('orientationchange', function () { setTimeout(fixSize, 300); });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', fixSize);
+    if (window.ResizeObserver) { try { new ResizeObserver(fixSize).observe(document.getElementById('map')); } catch (e) {} }
+    window.addEventListener('load', function () { setTimeout(fixSize, 100); setTimeout(fixSize, 800); setTimeout(fixSize, 2500); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(fixSize, 200); });
     layer = L.layerGroup().addTo(map); lines = L.layerGroup().addTo(map);
     map.on('click', function () { if (!seq.on) closeSheet(); });
   }
