@@ -3078,12 +3078,24 @@
   .stop-card.done .eta-pill, .stop-card.returned .eta-pill { opacity: .45; }
 
   /* v46: always-open compact button panel (3 per row) */
-  #mainTopBar .full-top-content { display:block !important; margin-top:0; padding-top:6px; border-top:none; }
+  #mainTopBar:not(.collapsed-bar) .full-top-content { display:block !important; margin-top:0; padding-top:6px; border-top:none; }
   #mainTopBar .stats-row { flex-direction:column; gap:6px; margin-bottom:0; }
   #mainTopBar .badges-wrap { flex-wrap:nowrap; gap:6px; }
   #mainTopBar .badges-wrap .stat-pill { flex:1; justify-content:center; min-height:32px; padding:4px 6px; font-size:13px; border-radius:10px; }
   #topCtrlGrid { display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
   #topCtrlGrid .ctrl-btn { min-height:38px !important; height:auto; padding:4px 3px !important; font-size:12.5px !important; line-height:1.2; border-radius:10px; white-space:normal; width:auto; grid-column:auto !important; }
+  #topCtrlGrid .orders-list-btn{grid-row:1;grid-column:1 !important}
+  #topCtrlGrid .carton-scan-btn{grid-row:1;grid-column:2 !important}
+  #topCtrlGrid .new-ws-btn{grid-row:1;grid-column:3 !important}
+  #topCtrlGrid #quickXlBtn{grid-row:2;grid-column:1 !important}
+  #topCtrlGrid #mainSortToggleBtn{grid-row:2;grid-column:3 !important}
+  #topCtrlGrid .add-btn{grid-row:3;grid-column:1 !important}
+  #topCtrlGrid .add-btn ~ .ctrl-btn:not(.hand-toggle-btn):not([style*="display:none"]){grid-row:3;grid-column:2 !important}
+  #topCtrlGrid #handModeBtn{grid-row:3;grid-column:3 !important}
+  .top-bar { position: static !important; }
+  .top-bar.collapsed-bar { position: sticky !important; }
+  .top-bar:not(.collapsed-bar) .collapsed-mini-row { display:none !important; }
+  #topCtrlGrid #collapseTopBtn { grid-row:4; grid-column:1 / -1 !important; min-height:30px !important; background:#1e293b; color:#fff; border-color:#1e293b; }
   #mainTopBar .front-row { display:flex; gap:6px; margin-top:6px; }
   #mainTopBar .front-row .stat-pill { flex:1; justify-content:center; min-height:30px; padding:3px 6px; font-size:12.5px; }
 </style>
@@ -3127,7 +3139,7 @@
   <div class="top-bar collapsed-bar" id="mainTopBar">
 
     <!-- Always-Visible Compact Strip: Tap badges or "▾ תפריט" anytime to expand / collapse -->
-    <div class="collapsed-mini-row" id="collapsedMiniRow" style="display:none">
+    <div class="collapsed-mini-row" id="collapsedMiniRow">
       <div class="mini-badges" onclick="toggleTopPanelPeek()" style="cursor:pointer;" title="לחץ לפתיחה או כיווץ של הפאנל העליון">
         <span class="stat-pill pill-done" id="miniDoneCount">✓ 0</span>
         <span class="stat-pill pill-ret" id="miniRetCount">↩ 0</span>
@@ -3151,11 +3163,11 @@
         <div class="controls" id="topCtrlGrid">
           <button type="button" class="ctrl-btn orders-list-btn" onclick="openOrdersChecklistModal()">📋 רשימת הזמנות</button>
           <button type="button" class="ctrl-btn carton-scan-btn" onclick="openCartonScannerModal()">📷 סרוק קרטון</button>
-          <button type="button" class="ctrl-btn hand-toggle-btn" id="handModeBtn" onclick="toggleHandednessMode()" title="היפוך מראה מלא לימניים / שמאליים בלחיצה אחת">✋ ימין ↔ שמאל</button>
-          <button type="button" class="ctrl-btn main-sort-btn" id="mainSortToggleBtn" onclick="toggleMainListSortMode()" title="החלפה מהירה בין סדר עצירה לסדר מניפסט">מיון: עצירה</button>
           <button type="button" class="ctrl-btn new-ws-btn" onclick="openNewWorkspaceModal()" title="נקה שולחן עבודה וטען מניפסט חדש בצילום או מאקסל">📷 סרוק מניפסט</button>
           <button type="button" class="ctrl-btn" id="quickXlBtn" style="background:#16a34a;color:#fff;border-color:#15803d;font-weight:800" onclick="document.getElementById('quickXlInp').click()">📊 טען Excel</button>
           <input type="file" id="quickXlInp" accept=".xlsx,.xls,.csv,.tsv,.txt" style="display:none" onchange="quickExcelPick(this.files)">
+          <button type="button" class="ctrl-btn hand-toggle-btn" id="handModeBtn" onclick="toggleHandednessMode()" title="היפוך מראה מלא לימניים / שמאליים בלחיצה אחת">✋ ימין ↔ שמאל</button>
+          <button type="button" class="ctrl-btn main-sort-btn" id="mainSortToggleBtn" onclick="toggleMainListSortMode()" title="החלפה מהירה בין סדר עצירה לסדר מניפסט">מיון: עצירה</button>
           <button type="button" class="ctrl-btn add-btn" onclick="openAddModal()">➕ הוסף כתובת</button>
           <button type="button" class="ctrl-btn" onclick="drvDownloadExcel()" title="הורד את טבלת הקו כתמונה">📥 הורד טבלה</button>
           <button type="button" class="ctrl-btn edit-btn" id="editModeBtn" style="display:none" onclick="toggleEditMode()">✏️ שנה סדר</button>
@@ -3164,6 +3176,7 @@
           <button type="button" class="ctrl-btn restore-btn" style="display:none" onclick="restoreOriginalFile()" title="שחזר את המסלול המקורי מהקישור">🔄 שחזר מקור</button>
           <button type="button" class="ctrl-btn undo-btn" id="undoOptBtn" onclick="undoLastChange()" style="display:none;">↩ בטל שינוי</button>
           <button type="button" class="ctrl-btn copy-btn" id="copyRetBtn" onclick="copyReturnedReport()" style="display:none;">📋 העתק חוזרים</button>
+          <button type="button" class="ctrl-btn" id="collapseTopBtn" onclick="toggleTopPanelPeek()">▲ כווץ</button>
           <button type="button" class="ctrl-btn reset" style="display:none" onclick="clearStatusesOnly()">🗑️ איפוס סימונים</button>
         </div>
       </div>
@@ -9620,7 +9633,7 @@
   // ============================================================================
   let COMPANY_DRIVERS = ['ניקיטה', 'סלבה', 'מיכאל', 'פבל', 'יאיר', 'יורי', 'אולג'];
   let routeStarted = localStorage.getItem(ROUTE_STARTED_KEY) === '1';
-  let topPanelPeekOpen = false;
+  let topPanelPeekOpen = true;
   let leftHandedMode = localStorage.getItem(HAND_MODE_KEY) === 'left';
   let currentDriverName = localStorage.getItem(DRIVER_NAME_KEY) || 'יורי';
   let lockedCardId = null;
@@ -9675,7 +9688,7 @@
     if (!bar) return;
 
     // Panel is ALWAYS collapsible (collapsed by default, opens when user taps "▾ תפריט", closes on "▲ סגור")
-    const isCollapsed = false;   // v46: the button panel is always open
+    const isCollapsed = !topPanelPeekOpen;   // v46: open by default, «▲ כווץ» folds it
     bar.classList.toggle('collapsed-bar', isCollapsed);
 
     if (playBtn) {
@@ -9712,14 +9725,6 @@
 
   // v46: the opened menu panel is taller than a phone screen - scrolling to reach its buttons used to close it (it looked like "the menu does not open").
   // Now it closes only with «▲ סגור», a tap outside of it, or when a button inside it is used.
-  document.addEventListener('click', (ev) => {
-    if (!topPanelPeekOpen) return;
-    const bar = document.getElementById('mainTopBar');
-    if (bar && !bar.contains(ev.target)) {
-      topPanelPeekOpen = false;
-      syncTopBarCollapseUI();
-    }
-  });
 
   function stopRouteToPrepMode() {
     if (!confirm('לחזור למצב הכנת מסלול (לפני התחלה)?\nבמצב הכנה כפתור המחיקה 🗑️ יחזור להיות פעיל במקום הסיכה 📎.')) return;
