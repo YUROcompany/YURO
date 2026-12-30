@@ -487,11 +487,11 @@
   }
   .d-pin.done { background: #22c55e; color: #ffffff; border-color: #ffffff; }
   .d-pin.ret  { background: #dc2626; color: #ffffff; border-color: #ffffff; transform: scale(1.12); }
-  .d-pin.carry { background: #f97316; }
+  .d-pin.carry { box-shadow: 0 0 0 3.5px #dc2626, 0 2px 6px rgba(0,0,0,0.35); }   /* v46: to tomorrow = the driver's own colour + RED ring + RED arrow badge */
   .d-pin { position: relative; }
   .d-pin .d-st { position: absolute; top: -9px; left: -9px; min-width: 18px; height: 18px; line-height: 14px; border-radius: 9px; font-size: 12px; font-weight: 900; text-align: center; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.5); }
   .d-pin .d-st.ret { background: #b91c1c; }
-  .d-pin .d-st.carry { background: #ea580c; }
+  .d-pin .d-st.carry { background: #dc2626; font-size: 11px; }
 
   .search-wrap {
     max-width: 780px;
@@ -9587,13 +9587,13 @@
         const allDone = visibleOrders.every(it => (state[it.id] || {}).status === 'done');
         const anyRet  = visibleOrders.some(it => (state[it.id] || {}).status === 'returned');
         const anyCarry = visibleOrders.some(it => { const e = state[it.id] || {}; return e.status === 'returned' && e.tomorrow; });
-        const cls = anyCarry ? 'ret carry' : (anyRet ? 'ret' : (allDone ? 'done' : ''));
+        const cls = anyCarry ? 'carry' : (anyRet ? 'ret' : (allDone ? 'done' : ''));
         const stBadge = anyCarry ? '<span class="d-st carry">⏭</span>' : (anyRet ? '<span class="d-st ret">↩</span>' : '');
 
         const approxCls = (isExactGps(grp.address) || matchKnownIsraeliLandmark(grp.address, sample.branch, sample.city)) ? '' : ' approx-pin';
         // v46: the pin wears the driver's colour from the dispatcher (the row's own colour first); done / returned keep green / red
         const pinBg = (sample.rbg || (DRV_PAL && DRV_PAL.bg) || ''), pinFg = (sample.rfg || (DRV_PAL && DRV_PAL.fg) || '#000000');
-        const pinStyle = (!cls && pinBg) ? ` style="background:${pinBg};color:${pinFg}"` : '';
+        const pinStyle = ((!cls || cls === 'carry') && pinBg) ? ` style="background:${pinBg};color:${pinFg}"` : '';
         const icon = L.divIcon({
           className: '',
           html: `<div class="d-pin ${cls}${approxCls}"${pinStyle}>${sample.stop}${stBadge}</div>`,
@@ -11037,6 +11037,32 @@
     setTimeout(() => map.invalidateSize(), 200);
   }
 
+  // v46: the driver's page checks the dispatcher's route by itself (short link only); a newer one is loaded without any question - the marks of the driver stay
+  let routePollT = null;
+  function startRoutePoll(stamp) {
+    if (!/[#&]s=/.test(location.hash || '')) return;
+    if (routePollT) clearInterval(routePollT);
+    const busyNow = () => {
+      const a = document.activeElement;
+      if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+      return Array.from(document.querySelectorAll('.modal-bg, [id$="Modal"], #drvReasonBox, #drvEditBox')).some(el => { try { const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && el.offsetParent !== null; } catch (e) { return false; } });
+    };
+    const check = async () => {
+      if (document.hidden || navigator.onLine === false || busyNow()) return;
+      let r = null;
+      try { r = await decodeRouteFromHash(); } catch (e) { return; }
+      if (!r || r.map === 1) return;
+      if ((Number(r.t) || 0) > stamp) {
+        if (busyNow()) return;
+        try { pToast('🔄 מעדכן את המסלול…'); } catch (e) {}
+        setTimeout(() => location.reload(), 900);
+        clearInterval(routePollT);
+      }
+    };
+    routePollT = setInterval(check, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(check, 800); });
+  }
+
   async function bootFromLinkThenLoad() {
     let route = null;
     try { route = await decodeRouteFromHash(); } catch (e) { route = null; }
@@ -11101,6 +11127,7 @@
         rfg: /^#[0-9a-fA-F]{3,8}$/.test(String(x.fg || '')) ? x.fg : '',
         pk: linkStr(x.pk, 24).replace(/[^\w]/g, ''),
         pok: x.ok ? 1 : 0,
+        su: (x.u === 't' || x.u === 'r') ? x.u : '', sr: linkStr(x.ur, 160),
         pg: (Array.isArray(x.g) && x.g.length === 2 && isFinite(x.g[0]) && isFinite(x.g[1])) ? [Number(x.g[0]), Number(x.g[1])] : null
       };
     });
@@ -11111,7 +11138,7 @@
     } catch (e) {}
     MOVED_ITEMS = fromLink.filter(it => it.movedTo).map(it => ({ id: it.id, order: it.order, client: it.client, branch: it.branch, address: it.address, city: it.city, stop: 999, notes: it.notes, movedTo: it.movedTo }));
     fromLink = fromLink.filter(it => !it.movedTo);
-    INITIAL_ITEMS = fromLink.map(it => { const c = Object.assign({}, it); delete c.cartonsFromLink; return c; });
+    INITIAL_ITEMS = fromLink.map(it => { const c = Object.assign({}, it); delete c.cartonsFromLink; delete c.su; delete c.sr; return c; });
 
     // spots the dispatcher confirmed in the station -> same pins on the driver's map
     try {
@@ -11133,7 +11160,7 @@
     }
     document.title = `מסלול ${ROUTE_DATE_LABEL}${drv ? ' — ' + drv : ''}`;
 
-    let savedStamp = 0, hasSaved = false;
+    let savedStamp = 0, hasSaved = false, updatedNow = false;
     try {
       savedStamp = Number(localStorage.getItem(prefix + '_stamp')) || 0;
       hasSaved = Boolean(localStorage.getItem(ITEMS_KEY));
@@ -11161,11 +11188,33 @@
         entry.cartons = it.cartonsFromLink;
         entry.pallets = it.pallets;
       });
+      // v46: ⏭ / ↩ marks made at the station (or on the phone map) arrive with the route; the driver's own marks stay
+      const stnIds = [];
+      fromLink.forEach(it => {
+        const e = state[it.id] || getEntry(it.id);
+        if (it.su && (!e.status || e.status === 'pending' || (e.fromStn && e.status === 'returned'))) {
+          e.status = 'returned'; e.tomorrow = it.su === 't'; e.comment = it.sr || e.comment || ''; e.fromStn = true; stnIds.push(it.id);
+        } else if (!it.su && e.fromStn) {
+          if (e.status === 'returned') { e.status = 'pending'; e.tomorrow = false; e.comment = ''; stnIds.push(it.id); }
+          delete e.fromStn;
+        } else if (e.fromStn && e.status !== 'returned') { delete e.fromStn; }
+      });
       try { localStorage.setItem(EMPTY_WS_KEY, '0'); localStorage.setItem(prefix + '_stamp', String(stamp)); } catch (e) {}
       saveAll();
-      if (hasSaved) setTimeout(() => alert('📲 התקבל עדכון מהסדרן — המסלול עודכן (הסימונים שלך נשמרו).'), 400);
+      // these marks come FROM the station: they must not be sent back to it as if the driver pressed them
+      try {
+        if (stnIds.length && typeof marksKeys === 'function') {
+          const k = marksKeys(); let sent = {};
+          try { sent = JSON.parse(localStorage.getItem(k.sent) || '{}') || {}; } catch (e) {}
+          stnIds.forEach(id => { const it = items.find(x => x.id === id); if (!it) return; const m = markOf(it); sent[id] = m.st + '|' + m.r; });
+          localStorage.setItem(k.sent, JSON.stringify(sent));
+        }
+      } catch (e) {}
+      if (hasSaved) { updatedNow = true; }
     }
     loadAll();
+    if (updatedNow) { try { pToast('🔄 המסלול עודכן'); } catch (e) {} }
+    startRoutePoll(stamp);
     schedulePhotoUpload(3000);   // send photos that were taken while offline
     setTimeout(() => { try { queueChangedMarks(); } catch (e) {} scheduleMarksSend(2500); }, 1500);
   }

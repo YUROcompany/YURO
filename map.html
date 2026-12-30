@@ -31,6 +31,10 @@
   .m-pin.p-in { width: 34px; height: 34px; margin: -3px 0 0 -3px; flex-direction: column; line-height: 1; }
   .m-pin.st-done { box-shadow: 0 0 0 3px #16a34a, 0 2px 6px rgba(0,0,0,.42); opacity: .72; }
   .m-pin.st-ret { box-shadow: 0 0 0 3px #7c3aed, 0 2px 6px rgba(0,0,0,.42); }
+  .pin-st { position: absolute; top: -8px; left: -8px; width: 17px; height: 17px; border-radius: 50%; font-size: 11px; line-height: 17px; text-align: center; color: #fff; font-weight: 900; border: 1.5px solid #fff; }
+  .pin-st.ok { background: #16a34a; }
+  .pin-st.ret { background: #7c3aed; border-radius: 5px; width: 19px; height: 19px; line-height: 17px; font-size: 13px; }
+  .pin-st.carry { background: #dc2626; width: 20px; height: 20px; line-height: 20px; font-size: 12px; top: -10px; left: -10px; }
   .m-pin.st-tom { box-shadow: 0 0 0 3.5px #dc2626, 0 2px 6px rgba(0,0,0,.42); }
   .m-pin.pend { outline: 3px dashed #f59e0b; outline-offset: 2px; }
   .m-pin.sel { transform: scale(1.3); z-index: 9999 !important; box-shadow: 0 0 0 4px #2563eb; }
@@ -616,7 +620,8 @@
     var label = seq.on && seq.list.indexOf(g) >= 0 ? (seq.list.indexOf(g) + 1) : esc(g.s);
     var arrow = g.black ? '<svg class="pin-arrow" width="15" height="10" viewBox="0 0 15 10"><path d="M1.5 5h11M8.5 1.3 12.7 5 8.5 8.7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '';
     var tl = g.tim ? '<span class="pin-time ' + esc(g.tim.k) + '">' + esc(g.tim.t) + '</span>' : '';
-    return '<div class="' + cls + '" style="background:' + bg + ';color:' + fg + '">' + label + arrow + tl + '</div>';
+    var stb = g.tom ? '<span class="pin-st carry">⏭</span>' : (g.st === 'ret' ? '<span class="pin-st ret">↩</span>' : (g.st === 'done' ? '<span class="pin-st ok">✓</span>' : ''));
+    return '<div class="' + cls + '" style="background:' + bg + ';color:' + fg + '">' + label + arrow + stb + tl + '</div>';
   }
   function renderPins() {
     if (!map) return;
