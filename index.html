@@ -17,7 +17,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <meta name="darkreader-lock">
-<title>מסלול נהג — YURO (v42.6)</title>
+<title>מסלול נהג — YURO (v42.8)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -3146,6 +3146,7 @@
           <button type="button" class="ctrl-btn main-sort-btn" id="mainSortToggleBtn" onclick="toggleMainListSortMode()" title="החלפה מהירה בין סדר עצירה לסדר מניפסט">מיון: עצירה</button>
           <button type="button" class="ctrl-btn new-ws-btn" onclick="openNewWorkspaceModal()" title="נקה שולחן עבודה וטען מניפסט חדש בצילום או מאקסל">🆕 קו חדש / מניפסט</button>
           <button type="button" class="ctrl-btn add-btn" onclick="openAddModal()">➕ הוסף כתובת</button>
+          <button type="button" class="ctrl-btn" onclick="drvDownloadExcel()" title="הורד את טבלת הקו כתמונה">📥 הורד טבלה</button>
           <button type="button" class="ctrl-btn edit-btn" id="editModeBtn" onclick="toggleEditMode()">✏️ שנה סדר</button>
           <button type="button" class="ctrl-btn" id="filterHideBtn" onclick="setFilter('hide_handled')">הסתר שטופלו</button>
           <button type="button" class="ctrl-btn ret-filter" id="filterRetBtn" onclick="setFilter('only_returned')">רק חוזרים</button>
@@ -5305,6 +5306,7 @@
   // every photo stays on the phone and is sent when there is internet; sent photos get ☁️✓.
   // ============================================================================
   var PHOTO_UPLOAD = { url: '', tk: '', date: '' };
+  var DRV_PAL = null;   // the driver's colour from the dispatcher (new links)
   let photoUploadBusy = false, photoUploadTimer = null, photoUploadFails = 0;
   function photoUploadOn() { return Boolean(PHOTO_UPLOAD.url && PHOTO_UPLOAD.tk); }
   function schedulePhotoUpload(ms) {
@@ -9036,6 +9038,155 @@
     });
   }
 
+
+  // ============================================================================
+  // v42.7: 📥 download the driver's line as the SAME picture-table the dispatcher sends (header, colours, ✕ rows, footer)
+  // ============================================================================
+  const DRV_IMG_COLS = [   // right -> left (the same as the station)
+    { h: 'לקוח', w: 118, f: r => r.client },
+    { h: 'הזמנה', w: 150, f: r => r.order, ltr: true },
+    { h: 'שם סניף', w: 200, f: r => r.branch },
+    { h: 'כתובת', w: 262, f: r => r.address, bold: true },
+    { h: 'סדר עצירה', w: 78, f: r => r.stop, stop: true },
+    { h: 'הערות להזמנה', w: 212, f: r => r.notes, note: true },
+    { h: 'גורם אירוז', w: 112, f: r => r.pack, ltr: true },
+    { h: 'כמות', w: 60, f: r => r.qty },
+    { h: 'קו חלוקה', w: 96, f: r => r.line }
+  ];
+  function drvCartoonTruck(g, x, y, k) {
+    g.save();
+    g.translate(x + 165 * k, y); g.scale(-k, k);
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    const rr = (a, b, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(a, b, w, h, r) : g.rect(a, b, w, h); };
+    const OUT = '#3a2200';
+    g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 5;
+    [[-22, 22], [-30, 40], [-18, 58]].forEach(l => { g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(l[0] + 22, l[1]); g.stroke(); });
+    g.lineWidth = 5; g.strokeStyle = OUT;
+    rr(0, 6, 104, 64, 11); g.fillStyle = '#ffb300'; g.fill(); g.stroke();
+    rr(7, 12, 90, 14, 7); g.fillStyle = 'rgba(255,255,255,0.55)'; g.fill();
+    g.fillStyle = '#e08a00'; rr(7, 54, 90, 10, 5); g.fill();
+    g.beginPath(); g.moveTo(104, 26); g.lineTo(134, 26); g.quadraticCurveTo(146, 28, 152, 44); g.lineTo(158, 52); g.quadraticCurveTo(160, 56, 160, 62); g.lineTo(160, 70);
+    g.fillStyle = '#1d6bff'; g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(112, 33); g.lineTo(132, 33); g.quadraticCurveTo(141, 34, 146, 46); g.lineTo(112, 46); g.closePath();
+    g.fillStyle = '#bfe3ff'; g.fill(); g.lineWidth = 3.5; g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.moveTo(117, 37); g.lineTo(124, 37); g.lineTo(118, 44); g.lineTo(115, 44); g.fill();
+    g.lineWidth = 3.5; g.fillStyle = '#fff176'; g.beginPath(); g.arc(155, 58, 5, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#d9dde3'; rr(150, 66, 16, 9, 4); g.fill(); g.stroke();
+    [[32, 74], [128, 74]].forEach(w => {
+      g.lineWidth = 5; g.fillStyle = '#2b2b33'; g.beginPath(); g.arc(w[0], w[1], 17, 0, 7); g.fill(); g.strokeStyle = OUT; g.stroke();
+      g.fillStyle = '#e5e7eb'; g.beginPath(); g.arc(w[0], w[1], 7, 0, 7); g.fill();
+      g.fillStyle = '#9ca3af'; g.beginPath(); g.arc(w[0], w[1], 2.6, 0, 7); g.fill();
+    });
+    g.restore();
+  }
+  function drvLineCanvas() {
+    const drv = (currentDriverName || '').trim();
+    const list = items.filter(it => !it.movedTo).map((it, i) => ({ it, i })).sort((a, b) => ((Number(a.it.stop) || 1e9) - (Number(b.it.stop) || 1e9)) || (a.i - b.i)).map(x => {
+      const it = x.it, e = getEntry(it.id), pal = getExpectedPallets(e, it), car = getExpectedCartons(e, it);
+      return Object.assign({}, it, { pack: pal > 0 ? 'PALLET' : 'CARTON', qty: pal > 0 ? pal : car, _bg: it.rbg, _fg: it.rfg });
+    });
+    const outs = MOVED_ITEMS.slice();
+    const W = DRV_IMG_COLS.reduce((a, c) => a + c.w, 0), HK = 0.9, headH = Math.round(100 * HK), thH = 40, rowH = 42, foot = 40;
+    const H = headH + thH + (list.length + outs.length) * rowH + foot;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+    const pal = DRV_PAL || { bg: '#00B0F0', fg: '#000000' };
+    const kavs = [...new Set(list.map(r => String(r.line || '')).filter(k => k && k !== '100'))].sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0));
+    const SANS = 'Calibri, Carlito, "Segoe UI", Arial, sans-serif';
+    let d = new Date(); const dm = String(PHOTO_UPLOAD.date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); if (dm) d = new Date(+dm[1], +dm[2] - 1, +dm[3]);
+    let wd = ''; try { wd = d.toLocaleDateString('he-IL', { weekday: 'long' }); } catch (e) {}
+    const title = `${kavs.length ? 'קו ' + kavs.join(' + ') + ' — ' : ''}${wd ? wd + ' ' : ''}${d.getDate()}.${d.getMonth() + 1}`;
+    // date strip + driver pill + truck
+    g.fillStyle = '#0b3a66'; g.fillRect(0, 0, W, headH);
+    g.font = `900 ${Math.round(44 * HK)}px ${SANS}`; g.direction = 'rtl'; g.textBaseline = 'middle';
+    const pillW = g.measureText(drv).width + 44;
+    g.fillStyle = '#ffffff'; g.textAlign = 'center';
+    let tsz = 62 * HK; g.font = `900 ${tsz}px ${SANS}`;
+    const lo = 24 + pillW + 24, hi = W - 230 * HK; let tw = g.measureText(title).width;
+    while (tw > hi - lo && tsz > 30 * HK) { tsz -= 2; g.font = `900 ${tsz}px ${SANS}`; tw = g.measureText(title).width; }
+    let tcx = Math.min(Math.max(W / 2 - 120 * HK, lo + tw / 2), hi - tw / 2);
+    g.fillText(title, tcx, headH / 2 + 2 * HK);
+    try { drvCartoonTruck(g, W - 215 * HK, 6 * HK, 0.92 * HK); } catch (e) {}
+    g.font = `900 ${Math.round(44 * HK)}px ${SANS}`;
+    g.fillStyle = pal.bg; g.beginPath(); (g.roundRect ? g.roundRect(24, headH * 0.18, pillW, headH * 0.64, 16) : g.rect(24, headH * 0.18, pillW, headH * 0.64)); g.fill();
+    g.fillStyle = pal.fg; g.textAlign = 'center'; g.fillText(drv, 24 + pillW / 2, headH / 2 + 2);
+    // header row
+    let y = headH;
+    g.fillStyle = '#1F4E78'; g.fillRect(0, y, W, thH);
+    const colX = []; { let x = W; DRV_IMG_COLS.forEach(col => { colX.push([x - col.w, col.w]); x -= col.w; }); }
+    g.fillStyle = '#ffffff'; g.font = `900 20px ${SANS}`; g.textAlign = 'center'; g.direction = 'rtl';
+    DRV_IMG_COLS.forEach((col, i) => g.fillText(col.h, colX[i][0] + colX[i][1] / 2, y + thH / 2 + 1));
+    y += thH;
+    const fit = (txt, maxW, base, bold) => {
+      let size = base;
+      for (; size >= 13; size -= 1) { g.font = `${bold ? 900 : 700} ${size}px ${SANS}`; if (g.measureText(txt).width <= maxW) return txt; }
+      let t = String(txt);
+      while (t.length > 1 && g.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+      return t + '…';
+    };
+    list.forEach(r => {
+      const bg = r._bg || pal.bg, fg = r._fg || pal.fg;
+      g.fillStyle = bg; g.fillRect(0, y, W, rowH);
+      g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, y + rowH - 1, W, 1);
+      DRV_IMG_COLS.forEach((cl, i) => {
+        const [cx, cw] = colX[i]; const v = String(cl.f(r) == null ? '' : cl.f(r));
+        g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(cx, y, 1, rowH);
+        if (cl.note && v) { g.fillStyle = '#ffffff'; g.fillRect(cx + 1, y + 1, cw - 1, rowH - 2); }
+        if (cl.stop) {
+          g.fillStyle = '#ffffff'; g.beginPath(); (g.roundRect ? g.roundRect(cx + cw / 2 - 20, y + 7, 40, rowH - 14, 8) : g.rect(cx + cw / 2 - 20, y + 7, 40, rowH - 14)); g.fill();
+          g.strokeStyle = '#334155'; g.lineWidth = 1.5; g.stroke();
+          g.fillStyle = '#000000'; g.font = `900 22px ${SANS}`; g.textAlign = 'center'; g.direction = 'ltr'; g.fillText(v, cx + cw / 2, y + rowH / 2 + 1);
+          return;
+        }
+        g.fillStyle = cl.note ? '#dc2626' : fg;
+        g.direction = cl.ltr ? 'ltr' : 'rtl'; g.textAlign = 'center';
+        g.fillText(fit(v, cw - 10, cl.note ? 18 : 21, cl.bold || cl.note), cx + cw / 2, y + rowH / 2 + 1);
+      });
+      y += rowH;
+    });
+    outs.forEach(r => {
+      g.fillStyle = pal.bg; g.fillRect(0, y, W, rowH);
+      g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, y + rowH - 1, W, 1);
+      DRV_IMG_COLS.forEach((cl, i) => {
+        const [cx, cw] = colX[i];
+        g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(cx, y, 1, rowH);
+        if (cl.stop) {
+          g.fillStyle = '#ffffff'; g.beginPath(); (g.roundRect ? g.roundRect(cx + cw / 2 - 20, y + 7, 40, rowH - 14, 8) : g.rect(cx + cw / 2 - 20, y + 7, 40, rowH - 14)); g.fill();
+          g.strokeStyle = '#334155'; g.lineWidth = 1.5; g.stroke();
+          g.fillStyle = '#64748b'; g.font = `900 22px ${SANS}`; g.textAlign = 'center'; g.direction = 'ltr'; g.fillText('✕', cx + cw / 2, y + rowH / 2 + 1);
+          return;
+        }
+        let v;
+        if (cl.note) { v = '⇄ ל' + (r.movedTo || ''); g.fillStyle = '#ffffff'; g.fillRect(cx + 1, y + 1, cw - 1, rowH - 2); }
+        else v = String(cl.f(r) == null ? '' : cl.f(r));
+        g.fillStyle = cl.note ? '#dc2626' : pal.fg;
+        g.direction = cl.ltr ? 'ltr' : 'rtl'; g.textAlign = 'center';
+        g.fillText(fit(v, cw - 10, cl.note ? 18 : 21, cl.bold || cl.note), cx + cw / 2, y + rowH / 2 + 1);
+      });
+      y += rowH;
+    });
+    g.fillStyle = 'rgba(241,245,249,0.85)'; g.fillRect(0, y, W, foot);
+    const qty = list.reduce((a, r) => a + (Number(r.qty) || 0), 0);
+    g.fillStyle = '#475569'; g.font = `800 20px ${SANS}`; g.direction = 'rtl'; g.textAlign = 'right'; g.textBaseline = 'middle';
+    g.fillText(`${new Set(list.map(r => r.stop)).size} עצירות • ${qty} פריטים`, W - 16, y + foot / 2 + 1);
+    g.textAlign = 'left'; g.direction = 'ltr'; g.fillText('YUROcompany', 16, y + foot / 2 + 1);
+    return { canvas: c, drv, d, kavs };
+  }
+  async function drvDownloadExcel() {   // (the name is kept) — now it downloads the picture-table
+    if (!items.filter(it => !it.movedTo).length) { alert('אין שורות להורדה'); return; }
+    const r = drvLineCanvas();
+    const blob = await new Promise(res => r.canvas.toBlob(res, 'image/png'));
+    if (!blob) { alert('לא הצלחתי ליצור את התמונה'); return; }
+    const dayL = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'][r.d.getDay()];
+    const nm = `קו ${r.kavs.join('+') || '1'}, יום ${dayL}, ${r.d.getDate()}.${r.d.getMonth() + 1}, ${r.drv}`.replace(/[\\/:*?"<>|#]/g, ' ');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = nm + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    pToast('📥 הטבלה ירדה כתמונה');
+  }
+
   function toggleDaromMap() {
     if (buildRouteMode) {
       alert('סיים או בטל תחילה את בניית המסלול על המפה');
@@ -10759,6 +10910,7 @@
         if (k && clean.length) AGENTS_BY_CLIENT[k] = clean;
       });
     }
+    if (Array.isArray(route.pc) && /^#[0-9a-fA-F]{3,8}$/.test(String(route.pc[0])) && /^#[0-9a-fA-F]{3,8}$/.test(String(route.pc[1]))) DRV_PAL = { bg: route.pc[0], fg: route.pc[1] };
     const upUrl = linkStr(route.up, 300);
     if (/^https:\/\/script\.google(usercontent)?\.com\/\S+$/.test(upUrl) && route.tk) {
       PHOTO_UPLOAD = { url: upUrl, tk: linkStr(route.tk, 40).replace(/[^\w]/g, ''), date: dm ? date : '' };
@@ -10792,6 +10944,8 @@
         etaTo: /^\d{2}:\d{2}$/.test(String(x.w || '')) ? String(x.w) : '',
         cartonsFromLink: Math.max(0, parseInt(x.ct, 10) || 0),
         movedTo: linkStr(x.m, 40),
+        rbg: /^#[0-9a-fA-F]{3,8}$/.test(String(x.bg || '')) ? x.bg : '',
+        rfg: /^#[0-9a-fA-F]{3,8}$/.test(String(x.fg || '')) ? x.fg : '',
         pk: linkStr(x.pk, 24).replace(/[^\w]/g, ''),
         pok: x.ok ? 1 : 0,
         pg: (Array.isArray(x.g) && x.g.length === 2 && isFinite(x.g[0]) && isFinite(x.g[1])) ? [Number(x.g[0]), Number(x.g[1])] : null
