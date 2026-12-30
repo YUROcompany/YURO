@@ -15,6 +15,11 @@
   .bar > * { pointer-events: auto; }
   .row { display: flex; gap: 5px; align-items: center; flex-wrap: nowrap; }
   .chips { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+  .wst { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; border: 2px solid #fff; border-radius: 12px; padding: 3px 4px 3px 9px; font-weight: 800; font-size: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.35); background: #e2e8f0; color: #0f172a; font-family: inherit; }
+  .wst.on { background: #facc15; border-color: #1e293b; }
+  .wst.pw { opacity: .6; border-style: dashed; }
+  .wst .wx { border: 0; background: rgba(15,23,42,.12); border-radius: 8px; font-size: 13px; padding: 4px 7px; font-family: inherit; }
+  .wsadd { flex: 0 0 auto; border: 2px solid #fff; border-radius: 12px; padding: 3px 12px; font-weight: 900; font-size: 18px; background: #16a34a; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); font-family: inherit; }
   .chip { flex: 0 0 auto; border: 2px solid #fff; border-radius: 18px; padding: 4px 11px; font-weight: 800; font-size: 15px; box-shadow: 0 2px 6px rgba(0,0,0,.35); background: #1e293b; color: #fff; }
   .chip.off { opacity: .35; }
   .tb { border: 0; border-radius: 10px; padding: 8px 9px; font-weight: 800; font-size: 14px; white-space: nowrap; background: #fff; box-shadow: 0 2px 7px rgba(0,0,0,.4); font-family: inherit; }
@@ -111,6 +116,7 @@
     <span style="flex:1"></span>
     <span class="badge" id="info">…</span>
   </div>
+  <div class="chips" id="wsbar" style="display:none"></div>
   <div class="chips" id="chips"></div>
   <div class="row" id="cutRow" style="display:none">
     <span class="badge seqbar" id="cutInfo" style="background:#2563eb"></span>
@@ -170,6 +176,10 @@
   <div class="row" style="margin-top:6px"><button class="btn g" style="flex:1" id="eSave">💾 שמור</button><button class="btn n" onclick="closeModal('editModal')">ביטול</button></div>
 </div></div>
 
+<div class="modal" id="archModal"><div class="card">
+  <h3><span>🗄️ ארכיון שולחנות</span><button class="mini" onclick="closeModal('archModal')">✕</button></h3>
+  <div id="archList"></div>
+</div></div>
 <div class="modal" id="xferModal"><div class="card">
   <h3><span>⇄ העבר לנהג אחר</span><button class="mini" onclick="closeModal('xferModal')">✕</button></h3>
   <div id="xferList" style="display:flex;flex-wrap:wrap;gap:8px"></div>
@@ -181,6 +191,8 @@
   // ---- link: #s=<script id>&v=<secret code>&d=<date> ---------------------------------
   var H = {}; String(location.hash || '').replace(/^#/, '').split('&').forEach(function (p) { var i = p.indexOf('='); if (i > 0) H[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); });
   var SID = H.s || '', VK = H.v || '', WANT = H.d || '';
+  var IDX = null, CUR_WS = 0, WSOPT = [];
+  try { CUR_WS = Number(sessionStorage.getItem('yuro_map_ws') || 0) || 0; } catch (e) {}
   var BASE = 'https://script.google.com/macros/s/' + SID + '/exec';
   var SNAP = null, GROUPS = [], DRV = {}, HIDDEN = {}, MARK = {}, SEL = null, LINES_HIDDEN = false;
   var map = null, layer = null, lines = null, markers = {};
@@ -248,6 +260,7 @@
   }
   function optRefresh() { renderChips(); renderPins(); }
   function postEdit(kind, payload, label, gk) {
+    if (IDX && CUR_WS && payload && payload.ws == null) payload.ws = CUR_WS;
     var changed = false; try { changed = optApply(kind, payload); } catch (e) {}
     if (changed) { closeSheet(); optRefresh(); }
     return fetch(BASE, { method: 'POST', body: JSON.stringify({ type: 'map_edit', vk: VK, kind: kind, payload: payload }) })
@@ -266,7 +279,7 @@
       if (!j || !j.ok) return;
       var all = pend(), ch = false;
       (j.items || []).forEach(function (it) { all.forEach(function (x) { if (x.id === it.id && it.st && it.st !== 'pending' && x.st !== it.st) { x.st = it.st; x.note = it.note || ''; ch = true; } }); });
-      if (ch) { savePend(all); setTimeout(function () { load(false); }, 8000); setTimeout(function () { load(false); }, 25000); renderPins(); }
+      if (ch) { savePend(all); setTimeout(function () { load(false); loadIdx(); }, 8000); setTimeout(function () { load(false); loadIdx(); }, 25000); renderPins(); renderWs(); }
     })['catch'](function () {});
   }
   function gkOf(g) { return g.d + '|' + g.s + '|' + (g.items[0] ? g.items[0].o + '|' + g.items[0].a : ''); }
@@ -275,7 +288,10 @@
   // ---- load -----------------------------------------------------------------------------
   function load(first) {
     if (!SID || !VK) { showMsg('הקישור אינו תקין.<br>בקשו קישור חדש מהתחנה (📲 מפה לטלפון).'); return; }
-    getJson('action=snap_get&vk=' + encodeURIComponent(VK) + (WANT ? '&date=' + encodeURIComponent(WANT) : '')).then(function (j) {
+    var q = 'action=snap_get&vk=' + encodeURIComponent(VK) + (WANT ? '&date=' + encodeURIComponent(WANT) : '');
+    if (IDX && CUR_WS) q = 'action=snap_get&vk=' + encodeURIComponent(VK) + '&key=ws' + CUR_WS;
+    getJson(q).then(function (j) {
+      if ((!j || !j.ok) && IDX && CUR_WS) { GROUPS = []; DRV = {}; SNAP = null; $('msg').style.display = 'none'; $('info').textContent = 'השולחן הזה עדיין לא פורסם — פתחו אותו בתחנה או לחצו 📲'; renderChips(); renderPins(); return; }
       if (!j || !j.ok) { showMsg(j && j.error === 'bad code' ? 'הקישור פג תוקף.<br>בקשו קישור חדש מהתחנה.' : 'עדיין אין מפה שפורסמה.<br>בתחנה לחצו 📲 מפה לטלפון.'); return; }
       var d; try { d = JSON.parse(j.data); } catch (e) { showMsg('נתוני המפה פגומים'); return; }
       $('msg').style.display = 'none';
@@ -287,6 +303,76 @@
       OPTQ.forEach(function (o) { try { optApply(o.kind, o.payload); } catch (e) {} });
       renderChips(); renderPins(); if (first) fit();
     })['catch'](function () { showMsg('אין חיבור לשרת'); });
+  }
+
+  // ---- desks (tabs) ----------------------------------------------------------------------
+  var WSC = ['#fde68a', '#bbf7d0', '#bfdbfe', '#fbcfe8', '#ddd6fe'];
+  function wsList() {
+    if (!IDX) return [];
+    var list = (IDX.desks || []).map(function (w) { return { id: w.id, name: w.name, n: w.n, pending: false }; });
+    WSOPT.forEach(function (o) {
+      if (!isPend(o.id)) return;
+      if (o.kind === 'ws_archive' || o.kind === 'ws_delete') list = list.filter(function (w) { return w.id !== o.payload.ws; });
+      if (o.kind === 'ws_new') list.push({ id: 'p' + o.id, name: o.payload.name, n: 0, pending: true });
+    });
+    return list;
+  }
+  function archList() {
+    var l = (IDX && IDX.arch || []).slice();
+    WSOPT.forEach(function (o) { if (isPend(o.id) && o.kind === 'ws_restore') l = l.filter(function (a) { return a.aid !== o.payload.aid; }); });
+    return l;
+  }
+  function isPend(id) { return pend().some(function (x) { return x.id === id && x.st === 'pending'; }); }
+  function renderWs() {
+    var bar = $('wsbar'); if (!IDX) { bar.style.display = 'none'; return; }
+    var h = '', list = wsList();
+    list.forEach(function (w, i) {
+      var on = w.id === CUR_WS, c = WSC[i % 5];
+      h += '<span class="wst' + (on ? ' on' : '') + (w.pending ? ' pw' : '') + '" data-ws="' + w.id + '" style="' + (on ? '' : 'background:' + c) + '">' + (w.pending ? '⏳ ' : '') + esc(w.name) + (w.n ? ' (' + w.n + ')' : '')
+        + (w.pending ? '' : '<button class="wx" data-a="arch" data-ws="' + w.id + '">📦</button><button class="wx" data-a="del" data-ws="' + w.id + '">✕</button>') + '</span>';
+    });
+    h += '<button class="wsadd" id="wsAdd">＋</button><button class="wsadd" id="wsArch" style="background:#475569;font-size:15px">🗄️ ' + (archList().length || '') + '</button>';
+    bar.innerHTML = h; bar.style.display = 'flex';
+    Array.prototype.forEach.call(bar.querySelectorAll('.wst'), function (el) {
+      el.onclick = function (ev) {
+        var a = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-a'), id = Number(el.getAttribute('data-ws'));
+        if (a === 'arch') { ev.stopPropagation(); return wsCmd('ws_archive', { ws: id }, '📦 ארכוב שולחן'); }
+        if (a === 'del') { ev.stopPropagation(); var w = wsList().filter(function (x) { return x.id === id; })[0]; if (!confirm('למחוק את השולחן "' + (w ? w.name : '') + '" לגמרי?\nאי אפשר לשחזר.')) return; return wsCmd('ws_delete', { ws: id }, '🗑 מחיקת שולחן'); }
+        if (!id || id === CUR_WS) return;
+        CUR_WS = id; try { sessionStorage.setItem('yuro_map_ws', String(id)); } catch (e) {}
+        closeSheet(); OPTQ = []; load(true); renderWs();
+      };
+    });
+    $('wsAdd').onclick = function () { var nm = prompt('שם לשולחן העבודה החדש (למשל: מחר):', 'מחר'); if (nm && String(nm).trim()) wsCmd('ws_new', { name: String(nm).trim().slice(0, 24) }, '＋ שולחן חדש'); };
+    $('wsArch').onclick = openArch;
+  }
+  function openArch() {
+    var l = archList(), fmt = function (a) { return esc(a.name) + ' • ' + (a.n || 0) + ' שורות' + (a.day ? ' • ' + esc(a.day) : ''); };
+    $('archList').innerHTML = l.length ? l.map(function (a) { return '<div style="display:flex;align-items:center;gap:8px;padding:9px;border:1.5px solid #e2e8f0;border-radius:10px;margin-bottom:6px"><div style="flex:1;font-weight:800">' + fmt(a) + '</div><button class="tb" style="background:#dcfce7" data-aid="' + esc(a.aid) + '">↩ החזר</button></div>'; }).join('') : '<div style="padding:16px;text-align:center;color:#64748b;font-weight:700">הארכיון ריק</div>';
+    Array.prototype.forEach.call($('archList').querySelectorAll('button'), function (b) { b.onclick = function () { closeModal('archModal'); wsCmd('ws_restore', { aid: b.getAttribute('data-aid') }, '↩ החזרה מהארכיון'); }; });
+    openModal('archModal');
+  }
+  function wsCmd(kind, payload, label) {
+    return fetch(BASE, { method: 'POST', body: JSON.stringify({ type: 'map_edit', vk: VK, kind: kind, payload: payload }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok) { toast('השליחה נכשלה: ' + ((j && j.error) || '')); return; }
+        WSOPT.push({ id: j.id, kind: kind, payload: payload });
+        var p = pend(); p.push({ id: j.id, kind: kind, label: label, gk: '', at: Date.now(), st: 'pending' }); savePend(p);
+        if ((kind === 'ws_archive' || kind === 'ws_delete') && payload.ws === CUR_WS) { var rest = wsList().filter(function (w) { return !w.pending; }); CUR_WS = rest.length ? rest[0].id : 0; try { sessionStorage.setItem('yuro_map_ws', String(CUR_WS)); } catch (e) {} if (CUR_WS) { OPTQ = []; load(true); } }
+        toast('✓ נשלח — התחנה תבצע כשתהיה פתוחה'); renderWs();
+      })['catch'](function () { toast('אין חיבור לשרת'); });
+  }
+  function loadIdx(then) {
+    if (!SID || !VK) return;
+    getJson('action=snap_get&vk=' + encodeURIComponent(VK) + '&key=desks').then(function (j) {
+      if (!j || !j.ok) { if (then) then(false); return; }
+      var d; try { d = JSON.parse(j.data); } catch (e) { if (then) then(false); return; }
+      if (!d || !Array.isArray(d.desks)) { if (then) then(false); return; }   // an old script answers with the day itself: no tabs
+      var first = !IDX; IDX = d;
+      if (!CUR_WS || !(d.desks || []).some(function (w) { return w.id === CUR_WS; })) CUR_WS = d.act || ((d.desks || [])[0] || {}).id || 0;
+      renderWs(); if (then) then(true, first);
+    })['catch'](function () { if (then) then(false); });
   }
 
   // ---- map ------------------------------------------------------------------------------
@@ -352,6 +438,12 @@
   }
   function closeSheet() { SEL = null; if (POP && map) { try { map.closePopup(POP); } catch (e) {} } POP = null; }
   function ids(g) { return g.items.map(function (x) { return { id: x.id, o: x.o, a: x.a }; }); }
+  function telRow(ph) {
+    var dg = String(ph || '').replace(/\D/g, '');
+    if (!dg) return row('טלפון', '', 1);
+    var h = 'tel:' + (dg.charAt(0) === '0' ? '+972' + dg.slice(1) : dg);
+    return '<tr><th>טלפון</th><td style="direction:ltr;text-align:left"><a href="' + h + '" style="color:#0969da;text-decoration:underline;font-weight:700">' + esc(ph) + '</a></td></tr>';
+  }
   function row(l, v, ltr) { var e = v === '' || v == null; return '<tr><th>' + l + '</th><td' + (ltr ? ' style="direction:ltr;text-align:left"' : '') + '>' + (e ? '<span class="mm-empty">לא צוין</span>' : esc(v)) + '</td></tr>'; }
   function openSheet(g) {
     CUR = 0;
@@ -365,7 +457,7 @@
     g.items.forEach(function (it, oi) {
       h += '<div class="mm-order" data-oi="' + oi + '" style="' + (oi ? 'display:none' : '') + '"><table class="mm-tbl">'
         + row('לקוח', it.cl) + row('הזמנה', it.o, 1) + row('שם סניף', it.br) + row('סדר עצירה', g.s) + row('עיר', it.ci)
-        + row('טלפון', it.ph, 1) + row('הערות להזמנה', it.nt) + row('גורם אירוז', it.pk) + row('כמות', it.q) + row('אזור', it.az) + row('שם נהג', g.d) + row('קו חלוקה', g.kav)
+        + telRow(it.ph) + row('הערות להזמנה', it.nt) + row('גורם אירוז', it.pk) + row('כמות', it.q) + row('אזור', it.az) + row('שם נהג', g.d) + row('קו חלוקה', g.kav)
         + (it.pr ? row('מחיר', it.pr + ' ₪') : '') + '</table></div>';
     });
     pendFor(g).forEach(function (x) {
@@ -565,8 +657,8 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { ['searchModal', 'jobModal', 'editModal', 'xferModal'].forEach(closeModal); if (cut.on) cutEnd(); else if (seq.on) seqEnd(false); else closeSheet(); } });
   }
   window.__test = { load: load, GROUPS: function () { return GROUPS; }, onPin: onPin, act: act, pend: pend, saveJob: saveJob, pickResult: pickResult };
-  initMap(); wire(); load(true);
-  setInterval(pollStatus, 15000); setInterval(function () { load(false); }, 120000);
+  initMap(); wire(); loadIdx(function (ok) { load(true); });
+  setInterval(pollStatus, 15000); setInterval(function () { load(false); loadIdx(); }, 120000);
 })();
 </script>
 </body>
