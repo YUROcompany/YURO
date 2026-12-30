@@ -17,7 +17,7 @@
   .row::-webkit-scrollbar { display: none; }
   .row > * { flex-shrink: 0; }
   .chips { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
-  .wst { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; border: 2px solid #fff; border-radius: 12px; padding: 3px 4px 3px 9px; font-weight: 800; font-size: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.35); background: #e2e8f0; color: #0f172a; font-family: inherit; }
+  .wst { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; border: 2px solid #fff; border-radius: 12px; padding: 3px 9px 3px 4px; font-weight: 800; font-size: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.35); background: #e2e8f0; color: #0f172a; font-family: inherit; }
   .wst.on { background: #facc15; border-color: #1e293b; }
   .wst.pw { opacity: .6; border-style: dashed; }
   .wst .wx { border: 0; background: rgba(15,23,42,.12); border-radius: 8px; font-size: 13px; padding: 4px 7px; font-family: inherit; }
@@ -541,8 +541,9 @@
     var h = '', list = wsList();
     list.forEach(function (w, i) {
       var on = w.id === CUR_WS, c = WSC[i % 5];
-      h += '<span class="wst' + (on ? ' on' : '') + (w.pending ? ' pw' : '') + '" data-ws="' + w.id + '" style="' + (on ? '' : 'background:' + c) + '">' + (w.pending ? '⏳ ' : '') + esc(w.name) + (w.n ? ' (' + w.n + ')' : '')
-        + (w.pending ? '' : (w.local ? '<button class="wx" data-a="droplocal" data-ws="-1">✕</button>' : '<button class="wx" data-a="arch" data-ws="' + w.id + '">📦</button><button class="wx" data-a="del" data-ws="' + w.id + '">✕</button>')) + '</span>';
+      h += '<span class="wst' + (on ? ' on' : '') + (w.pending ? ' pw' : '') + '" data-ws="' + w.id + '" style="' + (on ? '' : 'background:' + c) + '">'
+        + (w.pending ? '' : (w.local ? '<button class="wx" data-a="droplocal" data-ws="-1">✕</button>' : '<button class="wx" data-a="del" data-ws="' + w.id + '">✕</button><button class="wx" data-a="arch" data-ws="' + w.id + '">📦</button>'))
+        + (w.pending ? '⏳ ' : '') + esc(w.name) + (w.n ? ' (' + w.n + ')' : '') + '</span>';
     });
     h += '<button class="wsadd" id="wsAdd">＋</button><button class="wsadd" id="wsArch" style="background:#475569;font-size:15px">🗄️ ' + (archList().length || '') + '</button>';
     bar.innerHTML = h; bar.style.display = 'flex';
